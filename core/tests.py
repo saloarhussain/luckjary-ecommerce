@@ -3,7 +3,7 @@ from django.test import TestCase
 from django.urls import reverse
 from accounts.models import CustomUser
 from orders.models import Order, OrderItem
-from core.models import StorefrontThemeSettings
+from core.models import StorefrontThemeSettings, ContactInquiry
 from core.telemetry import get_atelier_live_telemetry
 
 
@@ -198,3 +198,81 @@ class HeroSliderTests(TestCase):
         self.assertContains(resp, 'addHeroSlide()')
         self.assertContains(resp, 'previewHeroSlide(')
         self.assertContains(resp, 'hero.autoplay_interval')
+
+
+class ClientInquiryAdminTests(TestCase):
+    def setUp(self):
+        self.superuser = CustomUser.objects.create_superuser(
+            username='concierge_admin',
+            email='concierge@luckjary.com',
+            password='AdminPassword123!',
+        )
+        self.open_inq = ContactInquiry.objects.create(
+            name='Aria Sterling',
+            email='aria@example.com',
+            subject='Bespoke Bridal Ring Consultation',
+            message='Looking for a custom 925 silver & solitaire bridal band.',
+            is_resolved=False,
+        )
+        self.resolved_inq = ContactInquiry.objects.create(
+            name='Julian Mercer',
+            email='julian@example.com',
+            subject='Shipping Timeline',
+            message='Confirming insured courier delivery window.',
+            is_resolved=True,
+        )
+
+    def test_sidebar_links_to_client_inquiries_page(self):
+        self.client.force_login(self.superuser)
+        resp = self.client.get(reverse('admin:orders_order_changelist'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, reverse('admin:core_contactinquiry_changelist'))
+
+    def test_client_inquiries_changelist_and_filters_render(self):
+        self.client.force_login(self.superuser)
+        url = reverse('admin:core_contactinquiry_changelist')
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Client Inquiries')
+        self.assertContains(resp, 'Aria Sterling')
+        self.assertContains(resp, 'Julian Mercer')
+        self.assertContains(resp, f'#INQ-{self.open_inq.pk:03d}')
+
+        open_resp = self.client.get(url + '?is_resolved__exact=0')
+        self.assertEqual(open_resp.status_code, 200)
+        self.assertContains(open_resp, 'Aria Sterling')
+        self.assertNotContains(open_resp, 'Julian Mercer')
+
+    def test_client_inquiry_change_form_add_and_edit(self):
+        self.client.force_login(self.superuser)
+        add_resp = self.client.get(reverse('admin:core_contactinquiry_add'))
+        self.assertEqual(add_resp.status_code, 200)
+        self.assertContains(add_resp, 'Log Client Inquiry')
+
+        edit_url = reverse('admin:core_contactinquiry_change', args=[self.open_inq.pk])
+        edit_resp = self.client.get(edit_url)
+        self.assertEqual(edit_resp.status_code, 200)
+        self.assertContains(edit_resp, 'Patron &amp; Consultation Details')
+        self.assertContains(edit_resp, 'Aria Sterling')
+
+        post_resp = self.client.post(edit_url, {
+            'name': 'Aria Sterling',
+            'email': 'aria@example.com',
+            'subject': 'Bespoke Bridal Ring Consultation',
+            'message': 'Updated consultation notes.',
+            'is_resolved': 'on',
+        })
+        self.assertEqual(post_resp.status_code, 302)
+        self.open_inq.refresh_from_db()
+        self.assertTrue(self.open_inq.is_resolved)
+
+    def test_toggle_resolved_endpoint_updates_status(self):
+        self.client.force_login(self.superuser)
+        toggle_url = reverse('admin:core_contactinquiry_toggle_resolved', args=[self.open_inq.pk])
+        resp = self.client.post(toggle_url)
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data['status'], 'ok')
+        self.assertTrue(data['is_resolved'])
+        self.assertEqual(data['open_count'], 0)
+        self.assertEqual(data['resolved_count'], 2)

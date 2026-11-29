@@ -54,6 +54,7 @@ def catalog_context(request):
         is_api = '/api/' in request.path or request.headers.get('x-requested-with') == 'XMLHttpRequest'
         total_products = 0
         total_orders = 0
+        open_inquiries_count = 0
         if not is_api:
             try:
                 from .models import Product
@@ -65,6 +66,11 @@ def catalog_context(request):
                 total_orders = Order.objects.count()
             except Exception:
                 total_orders = 0
+            try:
+                from core.models import ContactInquiry
+                open_inquiries_count = ContactInquiry.objects.filter(is_resolved=False).count()
+            except Exception:
+                open_inquiries_count = 0
 
         return {
             'wishlist_count': 0,
@@ -77,6 +83,7 @@ def catalog_context(request):
             'supported_currencies': SUPPORTED_CURRENCIES,
             'total_products': total_products,
             'total_orders': total_orders,
+            'open_inquiries_count': open_inquiries_count,
         }
 
     homepage_content = None
