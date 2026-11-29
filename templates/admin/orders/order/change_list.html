@@ -1637,27 +1637,33 @@
             </div>
 
             <!-- Elementor Split Canvas: Left Widget Inspector / Right Live Preview -->
-            <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start" id="hpBuilderLayoutGrid">
               <!-- Left 6 cols: Accordion Widget Panels -->
               <div class="xl:col-span-6 space-y-3" id="homepageBuilderSections"></div>
 
               <!-- Right 6 cols: Sticky Interactive Storefront Preview -->
-              <div class="xl:col-span-6 xl:sticky xl:top-4">
+              <div class="xl:col-span-6 xl:sticky xl:top-4" id="hpPreviewColumn">
                 <div class="rounded-xl bg-[#090a0d] border border-white/[0.08] p-3 sm:p-4 space-y-3 shadow-2xl">
                   <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
-                    <div class="flex items-center gap-2">
-                      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                      <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-200">Live Storefront Canvas</span>
-                      <span id="hpPreviewWidthLabel" class="text-[10px] font-mono text-[#9ca3af] px-2 py-0.5 rounded bg-[#171920] border border-[#21242d]">390px Mobile</span>
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
+                      <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-200 truncate">Live Storefront Canvas</span>
+                      <span id="hpPreviewWidthLabel" class="text-[10px] font-mono text-[#9ca3af] px-2 py-0.5 rounded bg-[#171920] border border-[#21242d] whitespace-nowrap">390px Mobile</span>
                     </div>
-                    <button type="button" onclick="reloadHpPreviewFrame()" class="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-mono text-neutral-300 hover:text-white cursor-pointer" style="text-decoration: none !important;">
-                      <span>↻ Refresh</span>
-                    </button>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                      <button type="button" onclick="toggleHpPreviewExpanded()" id="hpPreviewExpandBtn" class="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-mono text-neutral-300 hover:text-white cursor-pointer" style="text-decoration: none !important;">
+                        <span id="hpPreviewExpandIcon">⤢</span>
+                        <span id="hpPreviewExpandText">Expand</span>
+                      </button>
+                      <button type="button" onclick="reloadHpPreviewFrame()" class="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-mono text-neutral-300 hover:text-white cursor-pointer" style="text-decoration: none !important;">
+                        <span>↻ Refresh</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <div class="w-full flex justify-center bg-[#07080a] rounded-lg border border-[#21242d] p-2 sm:p-3 overflow-x-auto">
-                    <div id="hpPreviewFrameWrap" class="w-[390px] max-w-full transition-all duration-300 rounded-lg overflow-hidden border border-white/10 bg-[#FCF1E3] shadow-2xl">
-                      <iframe id="homepagePreviewFrame" data-src="/?builder_preview=1" title="Luckjary Live Homepage Preview" class="w-full h-[680px] border-0 bg-[#FCF1E3]"></iframe>
+                  <div id="hpPreviewStage" class="w-full flex justify-center bg-[#07080a] rounded-lg border border-[#21242d] p-2 sm:p-3 overflow-hidden">
+                    <div id="hpPreviewFrameWrap" class="relative w-[390px] h-[680px] transition-[width,height] duration-200 rounded-lg overflow-hidden border border-white/10 bg-[#FCF1E3] shadow-2xl">
+                      <iframe id="homepagePreviewFrame" data-src="/?builder_preview=1" title="Luckjary Live Homepage Preview" class="block w-[390px] h-[680px] border-0 bg-[#FCF1E3] origin-top-left"></iframe>
                     </div>
                   </div>
                 </div>
@@ -3546,6 +3552,46 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  let hpPreviewDevice = 'mobile';
+  let hpPreviewExpanded = false;
+  const HP_PREVIEW_DEVICES = {
+    mobile: { w: 390, text: '390px Mobile', btn: 'hpDevMobile' },
+    tablet: { w: 768, text: '768px Tablet', btn: 'hpDevTablet' },
+    desktop: { w: 1440, text: '1440px Desktop', btn: 'hpDevDesktop' }
+  };
+
+  window.applyHpPreviewScale = function() {
+    const stage = document.getElementById('hpPreviewStage');
+    const wrap = document.getElementById('hpPreviewFrameWrap');
+    const frame = document.getElementById('homepagePreviewFrame');
+    const lbl = document.getElementById('hpPreviewWidthLabel');
+    const cfg = HP_PREVIEW_DEVICES[hpPreviewDevice] || HP_PREVIEW_DEVICES.mobile;
+    if (!stage || !wrap || !frame) return;
+
+    const cs = window.getComputedStyle(stage);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const availW = Math.max(0, stage.clientWidth - padX);
+    if (availW < 40) return;
+
+    const scale = Math.min(1, availW / cfg.w);
+    const visualW = Math.round(cfg.w * scale);
+    const visualH = hpPreviewExpanded ? Math.max(540, Math.round(window.innerHeight * 0.72)) : 680;
+    const frameH = Math.max(visualH, Math.round(visualH / scale));
+
+    wrap.style.width = `${visualW}px`;
+    wrap.style.height = `${visualH}px`;
+
+    frame.style.width = `${cfg.w}px`;
+    frame.style.height = `${frameH}px`;
+    frame.style.transform = scale < 0.999 ? `scale(${scale})` : 'none';
+    frame.style.transformOrigin = 'top left';
+
+    if (lbl) {
+      const pct = Math.round(scale * 100);
+      lbl.textContent = pct < 100 ? `${cfg.text} · ${pct}%` : cfg.text;
+    }
+  };
+
   window.ensureHpPreviewLoaded = function() {
     const frame = document.getElementById('homepagePreviewFrame');
     if (frame && !frame.getAttribute('src') && frame.dataset.src) {
@@ -3554,6 +3600,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.pushHomepageLivePreview();
       }, { once: true });
     }
+    requestAnimationFrame(() => window.applyHpPreviewScale());
   };
 
   window.reloadHpPreviewFrame = function() {
@@ -3565,16 +3612,31 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { once: true });
   };
 
+  window.toggleHpPreviewExpanded = function() {
+    hpPreviewExpanded = !hpPreviewExpanded;
+    const col = document.getElementById('hpPreviewColumn');
+    const leftCol = document.getElementById('homepageBuilderSections');
+    const icon = document.getElementById('hpPreviewExpandIcon');
+    const text = document.getElementById('hpPreviewExpandText');
+    if (col && leftCol) {
+      if (hpPreviewExpanded) {
+        col.className = 'xl:col-span-12 order-first';
+        leftCol.className = 'xl:col-span-12 space-y-3';
+      } else {
+        col.className = 'xl:col-span-6 xl:sticky xl:top-4';
+        leftCol.className = 'xl:col-span-6 space-y-3';
+      }
+    }
+    if (icon) icon.textContent = hpPreviewExpanded ? '⤡' : '⤢';
+    if (text) text.textContent = hpPreviewExpanded ? 'Split View' : 'Expand';
+    requestAnimationFrame(() => window.applyHpPreviewScale());
+  };
+
   window.setHpPreviewDevice = function(device) {
-    const wrap = document.getElementById('hpPreviewFrameWrap');
+    if (!HP_PREVIEW_DEVICES[device]) device = 'mobile';
+    hpPreviewDevice = device;
+    const cfg = HP_PREVIEW_DEVICES[device];
     const lbl = document.getElementById('hpPreviewWidthLabel');
-    const map = {
-      mobile: { w: '390px', text: '390px Mobile', btn: 'hpDevMobile' },
-      tablet: { w: '768px', text: '768px Tablet', btn: 'hpDevTablet' },
-      desktop: { w: '100%', text: 'Full Desktop', btn: 'hpDevDesktop' }
-    };
-    const cfg = map[device] || map.mobile;
-    if (wrap) wrap.style.width = cfg.w;
     if (lbl) lbl.textContent = cfg.text;
     document.querySelectorAll('.hp-dev-btn').forEach(b => {
       if (b.id === cfg.btn) {
@@ -3583,7 +3645,14 @@ document.addEventListener('DOMContentLoaded', () => {
         b.className = 'hp-dev-btn px-2.5 py-1.5 rounded text-[11px] font-mono text-[#9ca3af] hover:text-white border border-transparent cursor-pointer';
       }
     });
+    window.applyHpPreviewScale();
   };
+
+  const hpPreviewStageEl = document.getElementById('hpPreviewStage');
+  if (hpPreviewStageEl && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => window.applyHpPreviewScale()).observe(hpPreviewStageEl);
+  }
+  window.addEventListener('resize', () => window.applyHpPreviewScale());
 
   window.toggleHpSectionOpen = function(sectionKey) {
     if (hpOpenSections.has(sectionKey)) {
