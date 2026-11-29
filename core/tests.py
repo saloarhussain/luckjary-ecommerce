@@ -1,7 +1,9 @@
+import json
 from django.test import TestCase
 from django.urls import reverse
 from accounts.models import CustomUser
 from orders.models import Order, OrderItem
+from core.models import StorefrontThemeSettings
 from core.telemetry import get_atelier_live_telemetry
 
 
@@ -103,3 +105,96 @@ class TelemetryMetricsTests(TestCase):
         self.assertEqual(data['pending_count'], 1)
         self.assertEqual(data['processing_count'], 1)
         self.assertEqual(data['unfulfilled_count'], 2)
+
+
+class HeroSliderTests(TestCase):
+    def setUp(self):
+        self.superuser = CustomUser.objects.create_superuser(
+            username='atelier_admin',
+            email='atelier@luckjary.com',
+            password='AdminPassword123!',
+        )
+
+    def test_default_hero_slider_has_multiple_slides_and_controls(self):
+        theme = StorefrontThemeSettings.get_solo()
+        hc = theme.get_homepage_content()
+        hero = hc['hero']
+        self.assertTrue(hero['enabled'])
+        self.assertTrue(hero['autoplay'])
+        self.assertEqual(hero['autoplay_interval'], 5)
+        self.assertEqual(hero['transition_style'], 'fade')
+        self.assertTrue(hero['show_arrows'])
+        self.assertTrue(hero['show_dots'])
+        self.assertTrue(hero['pause_on_hover'])
+        self.assertEqual(len(hero['slides']), 3)
+        self.assertEqual(hero['slides'][0]['title'], 'Golden Atelier Days')
+
+    def test_legacy_hero_without_slides_preserves_custom_copy_on_slide_one(self):
+        theme = StorefrontThemeSettings.get_solo()
+        theme.design_tokens_json = {
+            'homepage_content': {
+                'hero': {
+                    'title': 'Royal Diwali Showcase',
+                    'offer_highlight': '40% Off',
+                }
+            }
+        }
+        theme.save()
+        hero = theme.get_homepage_content()['hero']
+        self.assertEqual(len(hero['slides']), 3)
+        self.assertEqual(hero['slides'][0]['title'], 'Royal Diwali Showcase')
+        self.assertEqual(hero['slides'][0]['offer_highlight'], '40% Off')
+
+    def test_admin_api_saves_variable_hero_slides_and_clamps_controls(self):
+        self.client.force_login(self.superuser)
+        payload = {
+            'homepage_content': {
+                'hero': {
+                    'enabled': True,
+                    'autoplay': False,
+                    'autoplay_interval': 99,
+                    'transition_style': 'slide',
+                    'show_arrows': True,
+                    'show_dots': False,
+                    'pause_on_hover': False,
+                    'slides': [
+                        {'enabled': True, 'title': 'Slide One', 'offer_highlight': '15% Off', 'cta_text': 'Shop 1', 'cta_url': '/shop/'},
+                        {'enabled': False, 'title': 'Hidden Slide Two', 'offer_highlight': '20% Off', 'cta_text': 'Shop 2', 'cta_url': '/shop/'},
+                        {'enabled': True, 'title': 'Slide Three', 'offer_highlight': '30% Off', 'cta_text': 'Shop 3', 'cta_url': '/shop/'},
+                        {'enabled': True, 'title': 'Slide Four', 'offer_highlight': '40% Off', 'cta_text': 'Shop 4', 'cta_url': '/shop/'},
+                    ],
+                }
+            }
+        }
+        resp = self.client.post(
+            reverse('admin_theme_customize'),
+            data=json.dumps(payload),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertEqual(body['status'], 'ok')
+        saved_hero = body['settings']['homepage_content']['hero']
+        self.assertFalse(saved_hero['autoplay'])
+        self.assertEqual(saved_hero['autoplay_interval'], 20)
+        self.assertEqual(saved_hero['transition_style'], 'slide')
+        self.assertFalse(saved_hero['show_dots'])
+        self.assertEqual(len(saved_hero['slides']), 4)
+
+        # Storefront renders only enabled slides (1, 3, 4) and slider controls
+        home_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertContains(home_resp, 'id="hero-slider-root"')
+        self.assertContains(home_resp, 'Slide One')
+        self.assertContains(home_resp, 'Slide Three')
+        self.assertContains(home_resp, 'Slide Four')
+        self.assertNotContains(home_resp, 'Hidden Slide Two')
+
+    def test_admin_dashboard_renders_hero_slider_controls(self):
+        self.client.force_login(self.superuser)
+        resp = self.client.get(reverse('admin:orders_order_changelist'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Hero Slider Controls & Playback')
+        self.assertContains(resp, 'addHeroSlide()')
+        self.assertContains(resp, 'previewHeroSlide(')
+        self.assertContains(resp, 'hero.autoplay_interval')

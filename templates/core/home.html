@@ -218,35 +218,112 @@
 {% block content %}
 <div id="siloar-storefront" class="bg-cream-soft text-light-on-surface font-body antialiased selection:bg-burgundy selection:text-cream-soft flex flex-col gap-gutter-xl pb-section-md">
 
-  <!-- 1. Full-Bleed Burgundy Campaign Hero Banner (60% Burgundy + 30% White Offer Strip) -->
+  <!-- 1. Full-Bleed Burgundy Campaign Hero Slider (60% Burgundy + 30% White Offer Strip) -->
   {% if is_builder_preview or homepage_content.hero.enabled %}
   <section data-hp-section="hero" class="w-full {% if not homepage_content.hero.enabled %}hidden{% endif %}">
     <div class="relative overflow-hidden border-b border-dark-outline-variant bg-dark-surface-container-lowest">
-      <div class="relative min-h-[420px] lg:min-h-[480px] flex items-center">
-        <img src="{{ homepage_content.hero.image_url }}"
-             data-hp-src="hero.image_url"
-             onerror="this.onerror=null; this.src='{{ theme_settings.hero_poster_url|default:"https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=2000&q=85" }}';"
-             alt="{{ homepage_content.hero.title }}"
-             class="absolute inset-0 w-full h-full object-cover">
-        <div class="absolute inset-0 bg-gradient-to-r from-dark-surface-container-lowest/95 via-dark-surface-container-lowest/65 to-transparent" aria-hidden="true"></div>
+      {% with active_slides=hero_slides|default:homepage_content.hero.slides %}
+      <div id="hero-slider-root"
+           role="region"
+           aria-roledescription="carousel"
+           aria-label="Featured Campaigns"
+           tabindex="0"
+           class="relative overflow-hidden min-h-[420px] lg:min-h-[480px] focus:outline-none">
+        <div id="hero-slider-track"
+             style="{% if homepage_content.hero.transition_style == 'slide' %}display: flex; transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1); transform: translateX(0%);{% else %}display: grid; grid-template-columns: 1fr;{% endif %}">
+          {% for slide in active_slides %}
+          <div class="hero-slide relative w-full min-h-[420px] lg:min-h-[480px] flex items-center"
+               data-slide-index="{{ forloop.counter0 }}"
+               aria-hidden="{% if not forloop.first %}true{% else %}false{% endif %}"
+               style="{% if homepage_content.hero.transition_style == 'slide' %}min-width: 100%; opacity: 1; position: relative;{% else %}grid-area: 1 / 1; width: 100%; transition: opacity 650ms ease; opacity: {% if forloop.first %}1{% else %}0{% endif %}; z-index: {% if forloop.first %}10{% else %}0{% endif %}; pointer-events: {% if forloop.first %}auto{% else %}none{% endif %};{% endif %}">
+            <img src="{{ slide.image_url }}"
+                 onerror="this.onerror=null; this.src='{{ theme_settings.hero_poster_url|default:"https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=2000&q=85" }}';"
+                 alt="{{ slide.title }}"
+                 class="absolute inset-0 w-full h-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-r from-dark-surface-container-lowest/95 via-dark-surface-container-lowest/65 to-transparent" aria-hidden="true"></div>
 
-        <!-- Overlaid Promotional / Editorial Offer -->
-        <div class="relative z-10 px-4 sm:px-8 lg:px-14 py-gutter-xl flex flex-col items-start gap-gutter-md max-w-xl text-dark-on-surface">
-          <span data-design-text-token="label-md" data-hp-field="hero.eyebrow" class="font-label text-label-md uppercase text-champagne">{{ homepage_content.hero.eyebrow }}</span>
-          <h1 data-design-text-token="display-lg" data-hp-field="hero.title" class="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance">
-            {{ homepage_content.hero.title }}
-          </h1>
-          <div class="border border-champagne rounded-md px-gutter-lg py-gutter-md bg-dark-surface-container-lowest/85 flex flex-col gap-gutter-xs w-full max-w-xs">
-            <span data-design-text-token="label-sm" data-hp-field="hero.offer_badge" class="font-label text-label-sm uppercase bg-cream-soft text-burgundy-deep px-2.5 py-0.5 rounded-sm w-fit">{{ homepage_content.hero.offer_badge }}</span>
-            <span data-design-text-token="display-lg" data-hp-field="hero.offer_highlight" class="font-display text-display-lg-mobile md:text-display-lg text-champagne tabular-nums">{{ homepage_content.hero.offer_highlight }}</span>
-            <span data-design-text-token="body-sm" data-hp-field="hero.offer_subtitle" class="font-body text-body-sm text-dark-on-surface-variant">{{ homepage_content.hero.offer_subtitle }}</span>
+            <!-- Overlaid Promotional / Editorial Offer -->
+            <div class="hero-slide-content relative z-10 px-4 sm:px-14 lg:px-20 pt-8 pb-16 sm:py-gutter-xl flex flex-col items-start gap-gutter-md max-w-2xl text-dark-on-surface">
+              {% if slide.eyebrow %}
+              <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-champagne">{{ slide.eyebrow }}</span>
+              {% endif %}
+              {% if forloop.first %}
+              <h1 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance">
+                {{ slide.title }}
+              </h1>
+              {% else %}
+              <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance">
+                {{ slide.title }}
+              </h2>
+              {% endif %}
+              {% if slide.offer_badge or slide.offer_highlight or slide.offer_subtitle %}
+              <div class="border border-champagne rounded-md px-gutter-lg py-gutter-md bg-dark-surface-container-lowest/85 flex flex-col gap-gutter-xs w-full max-w-xs">
+                {% if slide.offer_badge %}
+                <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase bg-cream-soft text-burgundy-deep px-2.5 py-0.5 rounded-sm w-fit">{{ slide.offer_badge }}</span>
+                {% endif %}
+                {% if slide.offer_highlight %}
+                <span data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-champagne tabular-nums">{{ slide.offer_highlight }}</span>
+                {% endif %}
+                {% if slide.offer_subtitle %}
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">{{ slide.offer_subtitle }}</span>
+                {% endif %}
+              </div>
+              {% endif %}
+              {% if slide.cta_text %}
+              <a href="{{ slide.cta_url|default:'/shop/' }}" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-sm bg-cream text-burgundy-deep px-6 py-3 rounded-sm uppercase tracking-wider hover:bg-white-pure transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">{{ slide.cta_text }}</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </a>
+              {% endif %}
+            </div>
           </div>
-          <a href="{{ homepage_content.hero.cta_url }}" data-hp-href="hero.cta_url" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-sm bg-cream text-burgundy-deep px-6 py-3 rounded-sm uppercase tracking-wider hover:bg-white-pure transition-colors duration-state-change">
-            <span data-design-text-token="label-lg" data-hp-field="hero.cta_text" class="font-label text-label-lg">{{ homepage_content.hero.cta_text }}</span>
-            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
-          </a>
+          {% endfor %}
+        </div>
+
+        <!-- Desktop/Tablet Side Navigation Arrows -->
+        <button id="hero-prev-desktop"
+                type="button"
+                aria-label="Previous slide"
+                class="{% if not homepage_content.hero.show_arrows or active_slides|length <= 1 %}hidden{% else %}hidden sm:inline-flex{% endif %} items-center justify-center absolute left-3 lg:left-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-dark-surface-container-lowest/75 hover:bg-cream text-champagne hover:text-burgundy-deep border border-champagne/35 backdrop-blur-sm transition-all duration-state-change shadow-lg cursor-pointer">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_left</span>
+        </button>
+        <button id="hero-next-desktop"
+                type="button"
+                aria-label="Next slide"
+                class="{% if not homepage_content.hero.show_arrows or active_slides|length <= 1 %}hidden{% else %}hidden sm:inline-flex{% endif %} items-center justify-center absolute right-3 lg:right-5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-dark-surface-container-lowest/75 hover:bg-cream text-champagne hover:text-burgundy-deep border border-champagne/35 backdrop-blur-sm transition-all duration-state-change shadow-lg cursor-pointer">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <!-- Mobile Compact Arrows (Bottom Right) -->
+        <div id="hero-mobile-arrows"
+             class="{% if not homepage_content.hero.show_arrows or active_slides|length <= 1 %}hidden{% else %}flex sm:hidden{% endif %} items-center gap-2 absolute bottom-3 right-4 z-20">
+          <button id="hero-prev-mobile"
+                  type="button"
+                  aria-label="Previous slide"
+                  class="w-8 h-8 rounded-full bg-dark-surface-container-lowest/80 hover:bg-cream text-champagne hover:text-burgundy-deep border border-champagne/35 backdrop-blur-sm inline-flex items-center justify-center transition-colors duration-state-change cursor-pointer">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+          </button>
+          <button id="hero-next-mobile"
+                  type="button"
+                  aria-label="Next slide"
+                  class="w-8 h-8 rounded-full bg-dark-surface-container-lowest/80 hover:bg-cream text-champagne hover:text-burgundy-deep border border-champagne/35 backdrop-blur-sm inline-flex items-center justify-center transition-colors duration-state-change cursor-pointer">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+
+        <!-- Pagination Indicator Pills -->
+        <div id="hero-dots"
+             class="{% if not homepage_content.hero.show_dots or active_slides|length <= 1 %}hidden{% else %}flex{% endif %} items-center gap-2 absolute bottom-4 left-4 sm:left-1/2 sm:-translate-x-1/2 z-20">
+          {% for slide in active_slides %}
+          <button type="button"
+                  class="hero-dot-btn {% if forloop.first %}w-7 bg-cream{% else %}w-2 bg-cream/40 hover:bg-cream/75{% endif %} h-2 rounded-full transition-all duration-300 cursor-pointer border-0 p-0"
+                  data-slide-to="{{ forloop.counter0 }}"
+                  aria-label="Go to slide {{ forloop.counter }}"
+                  aria-current="{% if forloop.first %}true{% else %}false{% endif %}"></button>
+          {% endfor %}
         </div>
       </div>
+      {% endwith %}
 
       <!-- Clean Offer Strip Below Hero (White) -->
       {% if is_builder_preview or homepage_content.hero.strip_enabled %}
@@ -607,8 +684,307 @@
 {% endblock %}
 
 {% block extra_scripts %}
+{{ hero_slider_data|default:homepage_content.hero|json_script:"heroSliderInitialData" }}
 <script>
   (function () {
+    // --- Campaign Hero Slider Controller ---
+    var heroRoot = document.getElementById('hero-slider-root');
+    var heroTrack = document.getElementById('hero-slider-track');
+    var heroDots = document.getElementById('hero-dots');
+    var heroPrevDesktop = document.getElementById('hero-prev-desktop');
+    var heroNextDesktop = document.getElementById('hero-next-desktop');
+    var heroPrevMobile = document.getElementById('hero-prev-mobile');
+    var heroNextMobile = document.getElementById('hero-next-mobile');
+    var heroMobileArrows = document.getElementById('hero-mobile-arrows');
+    var fallbackHeroImg = "{{ theme_settings.hero_poster_url|default:'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=2000&q=85'|escapejs }}";
+
+    var heroConfig = {};
+    try {
+      var initEl = document.getElementById('heroSliderInitialData');
+      if (initEl) heroConfig = JSON.parse(initEl.textContent || '{}');
+    } catch (e) {}
+
+    var heroIndex = 0;
+    var heroTimer = null;
+    var heroHovered = false;
+    var heroTouchStartX = null;
+
+    function getActiveHeroSlides(cfg) {
+      var all = Array.isArray(cfg && cfg.slides) ? cfg.slides : [];
+      var active = all.filter(function (s) { return s && s.enabled !== false; });
+      if (!active.length && all.length) active = [all[0]];
+      return active;
+    }
+
+    function getHeroSlideNodes() {
+      return heroTrack ? Array.prototype.slice.call(heroTrack.querySelectorAll('.hero-slide')) : [];
+    }
+
+    function renderHeroActiveState() {
+      var slides = getHeroSlideNodes();
+      if (!slides.length) return;
+      if (heroIndex >= slides.length) heroIndex = 0;
+      if (heroIndex < 0) heroIndex = slides.length - 1;
+
+      var mode = heroConfig.transition_style === 'slide' ? 'slide' : 'fade';
+      if (mode === 'slide') {
+        heroTrack.style.display = 'flex';
+        heroTrack.style.gridTemplateColumns = '';
+        heroTrack.style.transition = 'transform 650ms cubic-bezier(0.22, 1, 0.36, 1)';
+        heroTrack.style.transform = 'translateX(-' + (heroIndex * 100) + '%)';
+      } else {
+        heroTrack.style.display = 'grid';
+        heroTrack.style.gridTemplateColumns = '1fr';
+        heroTrack.style.transform = '';
+      }
+
+      slides.forEach(function (slideEl, idx) {
+        var isCurrent = idx === heroIndex;
+        slideEl.setAttribute('aria-hidden', isCurrent ? 'false' : 'true');
+        if (mode === 'slide') {
+          slideEl.style.gridArea = '';
+          slideEl.style.minWidth = '100%';
+          slideEl.style.opacity = '1';
+          slideEl.style.zIndex = isCurrent ? '10' : '1';
+          slideEl.style.pointerEvents = 'auto';
+        } else {
+          slideEl.style.minWidth = '';
+          slideEl.style.gridArea = '1 / 1';
+          slideEl.style.width = '100%';
+          slideEl.style.transition = 'opacity 650ms ease';
+          slideEl.style.opacity = isCurrent ? '1' : '0';
+          slideEl.style.zIndex = isCurrent ? '10' : '0';
+          slideEl.style.pointerEvents = isCurrent ? 'auto' : 'none';
+        }
+      });
+
+      if (heroDots) {
+        var dotBtns = Array.prototype.slice.call(heroDots.querySelectorAll('.hero-dot-btn'));
+        dotBtns.forEach(function (dot, idx) {
+          var isCurrent = idx === heroIndex;
+          dot.setAttribute('aria-current', isCurrent ? 'true' : 'false');
+          dot.classList.toggle('w-7', isCurrent);
+          dot.classList.toggle('bg-cream', isCurrent);
+          dot.classList.toggle('w-2', !isCurrent);
+          dot.classList.toggle('bg-cream/40', !isCurrent);
+        });
+      }
+    }
+
+    function stopHeroAutoplay() {
+      if (heroTimer) {
+        clearInterval(heroTimer);
+        heroTimer = null;
+      }
+    }
+
+    function startHeroAutoplay() {
+      stopHeroAutoplay();
+      var slides = getHeroSlideNodes();
+      if (!heroConfig.autoplay || slides.length <= 1) return;
+      if (heroConfig.pause_on_hover !== false && heroHovered) return;
+      var sec = parseInt(heroConfig.autoplay_interval, 10);
+      if (isNaN(sec) || sec < 2) sec = 5;
+      if (sec > 20) sec = 20;
+      heroTimer = setInterval(function () {
+        heroIndex = (heroIndex + 1) % slides.length;
+        renderHeroActiveState();
+      }, sec * 1000);
+    }
+
+    function goToHeroSlide(nextIdx) {
+      var slides = getHeroSlideNodes();
+      if (!slides.length) return;
+      heroIndex = ((nextIdx % slides.length) + slides.length) % slides.length;
+      renderHeroActiveState();
+      startHeroAutoplay();
+    }
+
+    function buildHeroSlideElement(slide, idx) {
+      var wrap = document.createElement('div');
+      wrap.className = 'hero-slide relative w-full min-h-[420px] lg:min-h-[480px] flex items-center';
+      wrap.setAttribute('data-slide-index', String(idx));
+
+      var img = document.createElement('img');
+      img.src = slide.image_url || fallbackHeroImg;
+      img.alt = slide.title || '';
+      img.className = 'absolute inset-0 w-full h-full object-cover';
+      img.onerror = function () {
+        this.onerror = null;
+        this.src = fallbackHeroImg;
+      };
+      wrap.appendChild(img);
+
+      var scrim = document.createElement('div');
+      scrim.className = 'absolute inset-0 bg-gradient-to-r from-dark-surface-container-lowest/95 via-dark-surface-container-lowest/65 to-transparent';
+      scrim.setAttribute('aria-hidden', 'true');
+      wrap.appendChild(scrim);
+
+      var content = document.createElement('div');
+      content.className = 'hero-slide-content relative z-10 px-4 sm:px-14 lg:px-20 pt-8 pb-16 sm:py-gutter-xl flex flex-col items-start gap-gutter-md max-w-2xl text-dark-on-surface';
+
+      if (slide.eyebrow) {
+        var eyebrow = document.createElement('span');
+        eyebrow.setAttribute('data-design-text-token', 'label-md');
+        eyebrow.className = 'font-label text-label-md uppercase text-champagne';
+        eyebrow.textContent = slide.eyebrow;
+        content.appendChild(eyebrow);
+      }
+
+      var heading = document.createElement(idx === 0 ? 'h1' : 'h2');
+      heading.setAttribute('data-design-text-token', 'display-lg');
+      heading.className = 'font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance';
+      heading.textContent = slide.title || '';
+      content.appendChild(heading);
+
+      if (slide.offer_badge || slide.offer_highlight || slide.offer_subtitle) {
+        var box = document.createElement('div');
+        box.className = 'border border-champagne rounded-md px-gutter-lg py-gutter-md bg-dark-surface-container-lowest/85 flex flex-col gap-gutter-xs w-full max-w-xs';
+        if (slide.offer_badge) {
+          var badge = document.createElement('span');
+          badge.setAttribute('data-design-text-token', 'label-sm');
+          badge.className = 'font-label text-label-sm uppercase bg-cream-soft text-burgundy-deep px-2.5 py-0.5 rounded-sm w-fit';
+          badge.textContent = slide.offer_badge;
+          box.appendChild(badge);
+        }
+        if (slide.offer_highlight) {
+          var highlight = document.createElement('span');
+          highlight.setAttribute('data-design-text-token', 'display-lg');
+          highlight.className = 'font-display text-display-lg-mobile md:text-display-lg text-champagne tabular-nums';
+          highlight.textContent = slide.offer_highlight;
+          box.appendChild(highlight);
+        }
+        if (slide.offer_subtitle) {
+          var sub = document.createElement('span');
+          sub.setAttribute('data-design-text-token', 'body-sm');
+          sub.className = 'font-body text-body-sm text-dark-on-surface-variant';
+          sub.textContent = slide.offer_subtitle;
+          box.appendChild(sub);
+        }
+        content.appendChild(box);
+      }
+
+      if (slide.cta_text) {
+        var cta = document.createElement('a');
+        cta.href = slide.cta_url || '/shop/';
+        cta.setAttribute('data-component-id', 'button-secondary');
+        cta.setAttribute('data-component-type', 'button');
+        cta.setAttribute('data-component-variant', 'secondary');
+        cta.className = 'inline-flex items-center gap-gutter-sm bg-cream text-burgundy-deep px-6 py-3 rounded-sm uppercase tracking-wider hover:bg-white-pure transition-colors duration-state-change';
+        var ctaLbl = document.createElement('span');
+        ctaLbl.setAttribute('data-design-text-token', 'label-lg');
+        ctaLbl.className = 'font-label text-label-lg';
+        ctaLbl.textContent = slide.cta_text;
+        var ctaIcon = document.createElement('span');
+        ctaIcon.className = 'material-symbols-outlined text-title-md';
+        ctaIcon.setAttribute('aria-hidden', 'true');
+        ctaIcon.textContent = 'arrow_forward';
+        cta.appendChild(ctaLbl);
+        cta.appendChild(ctaIcon);
+        content.appendChild(cta);
+      }
+
+      wrap.appendChild(content);
+      return wrap;
+    }
+
+    function updateHeroControlsVisibility(slideCount) {
+      var showArrows = heroConfig.show_arrows !== false && slideCount > 1;
+      var showDots = heroConfig.show_dots !== false && slideCount > 1;
+
+      if (heroPrevDesktop) {
+        heroPrevDesktop.classList.toggle('hidden', !showArrows);
+        heroPrevDesktop.classList.toggle('sm:inline-flex', showArrows);
+      }
+      if (heroNextDesktop) {
+        heroNextDesktop.classList.toggle('hidden', !showArrows);
+        heroNextDesktop.classList.toggle('sm:inline-flex', showArrows);
+      }
+      if (heroMobileArrows) {
+        heroMobileArrows.classList.toggle('hidden', !showArrows);
+        heroMobileArrows.classList.toggle('flex', showArrows);
+        heroMobileArrows.classList.toggle('sm:hidden', showArrows);
+      }
+      if (heroDots) {
+        heroDots.classList.toggle('hidden', !showDots);
+        heroDots.classList.toggle('flex', showDots);
+      }
+    }
+
+    function rebuildHeroSliderFromConfig(nextHeroConfig) {
+      if (!heroTrack || !nextHeroConfig) return;
+      heroConfig = nextHeroConfig;
+      var activeSlides = getActiveHeroSlides(heroConfig);
+      heroTrack.innerHTML = '';
+      activeSlides.forEach(function (slide, idx) {
+        heroTrack.appendChild(buildHeroSlideElement(slide, idx));
+      });
+
+      if (heroDots) {
+        heroDots.innerHTML = '';
+        activeSlides.forEach(function (_, idx) {
+          var dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = 'hero-dot-btn w-2 h-2 rounded-full bg-cream/40 hover:bg-cream/75 transition-all duration-300 cursor-pointer border-0 p-0';
+          dot.setAttribute('data-slide-to', String(idx));
+          dot.setAttribute('aria-label', 'Go to slide ' + (idx + 1));
+          dot.addEventListener('click', function () {
+            goToHeroSlide(idx);
+          });
+          heroDots.appendChild(dot);
+        });
+      }
+
+      if (heroIndex >= activeSlides.length) heroIndex = 0;
+      updateHeroControlsVisibility(activeSlides.length);
+      renderHeroActiveState();
+      startHeroAutoplay();
+    }
+
+    if (heroRoot && heroTrack) {
+      [heroPrevDesktop, heroPrevMobile].forEach(function (btn) {
+        if (btn) btn.addEventListener('click', function () { goToHeroSlide(heroIndex - 1); });
+      });
+      [heroNextDesktop, heroNextMobile].forEach(function (btn) {
+        if (btn) btn.addEventListener('click', function () { goToHeroSlide(heroIndex + 1); });
+      });
+      if (heroDots) {
+        Array.prototype.slice.call(heroDots.querySelectorAll('.hero-dot-btn')).forEach(function (dot) {
+          dot.addEventListener('click', function () {
+            var idx = parseInt(dot.getAttribute('data-slide-to'), 10);
+            if (!isNaN(idx)) goToHeroSlide(idx);
+          });
+        });
+      }
+      heroRoot.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); goToHeroSlide(heroIndex - 1); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); goToHeroSlide(heroIndex + 1); }
+      });
+      heroRoot.addEventListener('mouseenter', function () {
+        heroHovered = true;
+        if (heroConfig.pause_on_hover !== false) stopHeroAutoplay();
+      });
+      heroRoot.addEventListener('mouseleave', function () {
+        heroHovered = false;
+        startHeroAutoplay();
+      });
+      heroRoot.addEventListener('touchstart', function (e) {
+        if (e.touches && e.touches.length === 1) heroTouchStartX = e.touches[0].clientX;
+      }, { passive: true });
+      heroRoot.addEventListener('touchend', function (e) {
+        if (heroTouchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
+        var dx = e.changedTouches[0].clientX - heroTouchStartX;
+        heroTouchStartX = null;
+        if (Math.abs(dx) >= 40) {
+          goToHeroSlide(dx < 0 ? heroIndex + 1 : heroIndex - 1);
+        }
+      }, { passive: true });
+
+      renderHeroActiveState();
+      startHeroAutoplay();
+    }
+
+    // --- 925 Diamonds Product Carousel ---
     var carouselTrack = document.getElementById('carousel-track');
     var cards = Array.prototype.slice.call(document.querySelectorAll('#carousel-track .carousel-card'));
     var prevSlide = document.getElementById('prev-slide');
@@ -661,6 +1037,9 @@
       if (event.origin !== window.location.origin || !event.data) return;
       if (event.data.type === 'luckjary_homepage_preview' && event.data.content) {
         var content = event.data.content;
+        if (content.hero) {
+          rebuildHeroSliderFromConfig(content.hero);
+        }
         document.querySelectorAll('[data-hp-field]').forEach(function (el) {
           var val = resolvePath(content, el.getAttribute('data-hp-field'));
           if (val !== undefined && val !== null) el.textContent = String(val);
@@ -688,6 +1067,25 @@
             }
           }
         });
+      }
+      if (event.data.type === 'luckjary_hero_goto_slide' && typeof event.data.rawIndex === 'number') {
+        var allSlides = Array.isArray(heroConfig && heroConfig.slides) ? heroConfig.slides : [];
+        var activeIdx = 0;
+        var seen = 0;
+        for (var i = 0; i < allSlides.length; i++) {
+          if (allSlides[i] && allSlides[i].enabled !== false) {
+            if (i === event.data.rawIndex) {
+              activeIdx = seen;
+              break;
+            }
+            seen++;
+          }
+        }
+        goToHeroSlide(activeIdx);
+        var heroSec = document.querySelector('[data-hp-section="hero"]');
+        if (heroSec && !heroSec.classList.contains('hidden')) {
+          heroSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       }
       if (event.data.type === 'luckjary_homepage_focus' && event.data.section) {
         var target = document.querySelector('[data-hp-section="' + event.data.section + '"]');

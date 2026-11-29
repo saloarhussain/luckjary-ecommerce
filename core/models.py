@@ -209,6 +209,12 @@ class StorefrontThemeSettings(models.Model):
         },
         'hero': {
             'enabled': True,
+            'autoplay': True,
+            'autoplay_interval': 5,
+            'transition_style': 'fade',
+            'show_arrows': True,
+            'show_dots': True,
+            'pause_on_hover': True,
             'eyebrow': 'LUCKJARY Atelier Event',
             'title': 'Golden Atelier Days',
             'offer_badge': 'Exclusive Offer',
@@ -217,6 +223,41 @@ class StorefrontThemeSettings(models.Model):
             'cta_text': 'Shop the Event',
             'cta_url': '/shop/',
             'image_url': 'https://lh3.googleusercontent.com/aida/ALJJyrDWj4ycR5DsdpR6vZpqQhlyYMhEDAfaYN7OSj4mVHivd4PpUrWhIlBtB73Qv00wVwSuF-Ipa5n44aEbo1RPI0MQ8mqSasAgJsmWUrgQ7V-E4dQDplRx3sSJFO9LDGu-o75xnqaFHAbq5G36EWrArKOus36HjAh9qc7TmHSiwWoGR6FxM3CeJMiRFq011WLcH7f9Qa-xjMp4YLe56VGviDUo7ZoiF8vCm1H73jC5Qd8KK9p66IOPm_rjATdM2vzt',
+            'slides': [
+                {
+                    'enabled': True,
+                    'eyebrow': 'LUCKJARY Atelier Event',
+                    'title': 'Golden Atelier Days',
+                    'offer_badge': 'Exclusive Offer',
+                    'offer_highlight': '50% Off',
+                    'offer_subtitle': 'On Making Charges · All Diamond & 925 Designs',
+                    'cta_text': 'Shop the Event',
+                    'cta_url': '/shop/',
+                    'image_url': 'https://lh3.googleusercontent.com/aida/ALJJyrDWj4ycR5DsdpR6vZpqQhlyYMhEDAfaYN7OSj4mVHivd4PpUrWhIlBtB73Qv00wVwSuF-Ipa5n44aEbo1RPI0MQ8mqSasAgJsmWUrgQ7V-E4dQDplRx3sSJFO9LDGu-o75xnqaFHAbq5G36EWrArKOus36HjAh9qc7TmHSiwWoGR6FxM3CeJMiRFq011WLcH7f9Qa-xjMp4YLe56VGviDUo7ZoiF8vCm1H73jC5Qd8KK9p66IOPm_rjATdM2vzt',
+                },
+                {
+                    'enabled': True,
+                    'eyebrow': 'LUCKJARY Bridal & High Jewelry',
+                    'title': 'The Solstice Bridal Suite',
+                    'offer_badge': 'Certified Brilliance',
+                    'offer_highlight': '20% Off',
+                    'offer_subtitle': 'On Natural Diamond Solitaires & Heritage Sets',
+                    'cta_text': 'Explore Bridal',
+                    'cta_url': '/category/bridal-high-jewelry/',
+                    'image_url': 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=2000&q=85',
+                },
+                {
+                    'enabled': True,
+                    'eyebrow': '925 Sterling Silver Edit',
+                    'title': 'Sculpted Everyday Luxury',
+                    'offer_badge': 'New Arrivals',
+                    'offer_highlight': 'Flat 30% Off',
+                    'offer_subtitle': 'Rhodium-Sealed Anti-Tarnish 925 Silver & Vermeil',
+                    'cta_text': 'Shop 925 Silver',
+                    'cta_url': '/shop/?material=925-sterling-silver',
+                    'image_url': 'https://images.unsplash.com/photo-1599643477877-530eb83abc8e?auto=format&fit=crop&w=2000&q=85',
+                },
+            ],
             'strip_enabled': True,
             'strip_icon': 'credit_card',
             'strip_text_primary': '10% Instant Bank Savings up to $75 on Fine Solitaires',
@@ -502,6 +543,15 @@ class StorefrontThemeSettings(models.Model):
             return result
         if isinstance(default_val, list):
             saved_list = saved_val if isinstance(saved_val, list) else []
+            if key_name == 'slides' and default_val:
+                if not saved_list:
+                    return [cls._merge_homepage_node(dv, None, key_name) for dv in default_val]
+                template = default_val[0]
+                return [
+                    cls._merge_homepage_node(template, sv, key_name)
+                    for sv in saved_list[:10]
+                    if isinstance(sv, dict)
+                ] or [cls._merge_homepage_node(dv, None, key_name) for dv in default_val]
             merged_list = []
             for idx, dv in enumerate(default_val):
                 sv = saved_list[idx] if idx < len(saved_list) else None
@@ -509,6 +559,13 @@ class StorefrontThemeSettings(models.Model):
             return merged_list
         if isinstance(default_val, bool):
             return bool(saved_val) if isinstance(saved_val, bool) else default_val
+        if isinstance(default_val, int):
+            if isinstance(saved_val, bool):
+                return default_val
+            try:
+                return int(saved_val)
+            except (TypeError, ValueError):
+                return default_val
         if saved_val is None:
             return default_val
         text = str(saved_val).strip()
@@ -516,9 +573,42 @@ class StorefrontThemeSettings(models.Model):
             return default_val
         return text
 
+    @classmethod
+    def merge_homepage_content(cls, saved_val):
+        merged = cls._merge_homepage_node(cls.DEFAULT_HOMEPAGE_CONTENT, saved_val)
+        hero = merged.get('hero') or {}
+        saved_hero = saved_val.get('hero') if isinstance(saved_val, dict) and isinstance(saved_val.get('hero'), dict) else {}
+
+        # Clamp slider playback settings
+        try:
+            interval = int(hero.get('autoplay_interval', 5))
+        except (TypeError, ValueError):
+            interval = 5
+        hero['autoplay_interval'] = max(2, min(20, interval))
+        if hero.get('transition_style') not in ('fade', 'slide'):
+            hero['transition_style'] = 'fade'
+
+        # Preserve legacy single-hero edits as Slide 1 if saved before slides existed
+        slides = hero.get('slides') or []
+        legacy_slide_keys = (
+            'eyebrow', 'title', 'offer_badge', 'offer_highlight',
+            'offer_subtitle', 'cta_text', 'cta_url', 'image_url',
+        )
+        if 'slides' not in saved_hero and slides and any(k in saved_hero for k in legacy_slide_keys):
+            for k in legacy_slide_keys:
+                if k in saved_hero:
+                    slides[0][k] = hero[k]
+        elif slides:
+            # Mirror Slide 1 onto legacy top-level hero keys for backwards compatibility
+            for k in legacy_slide_keys:
+                hero[k] = slides[0].get(k, hero.get(k, ''))
+
+        merged['hero'] = hero
+        return merged
+
     def get_homepage_content(self):
         saved = (self.design_tokens_json or {}).get('homepage_content')
-        return self._merge_homepage_node(self.DEFAULT_HOMEPAGE_CONTENT, saved)
+        return self.merge_homepage_content(saved)
 
     def to_dict(self):
         tokens = dict(self.design_tokens_json or {})

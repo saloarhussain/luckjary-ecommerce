@@ -38,6 +38,10 @@ def home(request):
     categories = Category.objects.filter(is_featured=True)[:5]
     collections = Collection.objects.filter(is_active=True)[:3]
     theme_settings = StorefrontThemeSettings.get_solo()
+    homepage_content = theme_settings.get_homepage_content()
+    all_hero_slides = (homepage_content.get('hero') or {}).get('slides') or []
+    hero_slides = [s for s in all_hero_slides if s.get('enabled', True)] or all_hero_slides[:1]
+    hero_slider_data = dict(homepage_content.get('hero') or {}, slides=hero_slides)
 
     context = {
         'featured_products': featured_products[:8],
@@ -50,7 +54,9 @@ def home(request):
         'spotlight_bento': theme_settings.get_spotlight_bento(),
         'price_cards': theme_settings.get_price_cards(),
         'personalised_section': theme_settings.get_personalised_section(),
-        'homepage_content': theme_settings.get_homepage_content(),
+        'homepage_content': homepage_content,
+        'hero_slides': hero_slides,
+        'hero_slider_data': hero_slider_data,
         'is_builder_preview': request.GET.get('builder_preview') == '1',
         'active_metal': 'silver',
         'meta_title': 'Luckjary | Handcrafted 925 Sterling Silver Jewellery',
@@ -258,9 +264,8 @@ def _apply_theme_payload(theme, payload, preserve_video_urls=False):
     if 'personalised_section' in payload and isinstance(payload['personalised_section'], dict):
         existing_tokens['personalised_section'] = payload['personalised_section']
     if 'homepage_content' in payload and isinstance(payload['homepage_content'], dict):
-        existing_tokens['homepage_content'] = StorefrontThemeSettings._merge_homepage_node(
-            StorefrontThemeSettings.DEFAULT_HOMEPAGE_CONTENT,
-            payload['homepage_content'],
+        existing_tokens['homepage_content'] = StorefrontThemeSettings.merge_homepage_content(
+            payload['homepage_content']
         )
 
     theme.design_tokens_json = existing_tokens
