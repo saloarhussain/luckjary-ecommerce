@@ -95,8 +95,8 @@
 <body class="bg-[#FAF9F6] text-[#222222] min-h-screen flex flex-col antialiased selection:bg-[#C5A059] selection:text-white overflow-x-clip">
 
     <!-- Top Announcement Bar (GIVA Festive Style) -->
-    {% if not homepage_content or homepage_content.announcement.enabled %}
-    <aside data-hp-section="announcement" class="py-2 px-4 text-center text-xs tracking-wider border-b border-[#E8DFD0] bg-[#F7EFE6] text-[#4A3B22]">
+    {% if is_builder_preview or not homepage_content or homepage_content.announcement.enabled %}
+    <aside data-hp-section="announcement" class="py-2 px-4 text-center text-xs tracking-wider border-b border-[#E8DFD0] bg-[#F7EFE6] text-[#4A3B22] {% if homepage_content and not homepage_content.announcement.enabled %}hidden{% endif %}">
         <div class="w-full mx-auto flex items-center justify-center gap-2 flex-wrap font-medium">
             <span class="inline-block w-1.5 h-1.5 rounded-full bg-[#C5A059] animate-pulse"></span>
             <span><span data-hp-field="announcement.text">{{ homepage_content.announcement.text|default:"Luckjary Festive Carnival is LIVE:" }}</span> <a href="{{ homepage_content.announcement.link_url|default:'/shop/' }}" data-hp-field="announcement.link_text" data-hp-href="announcement.link_url" class="underline hover:text-[#366E63] font-bold">{{ homepage_content.announcement.link_text|default:"Shop Now!" }}</a></span>

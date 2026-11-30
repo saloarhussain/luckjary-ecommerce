@@ -40,7 +40,13 @@ def home(request):
     theme_settings = StorefrontThemeSettings.get_solo()
     homepage_content = theme_settings.get_homepage_content()
     all_hero_slides = (homepage_content.get('hero') or {}).get('slides') or []
-    hero_slides = [s for s in all_hero_slides if s.get('enabled', True)] or all_hero_slides[:1]
+    hero_slides = [
+        dict(s, raw_index=idx)
+        for idx, s in enumerate(all_hero_slides)
+        if s.get('enabled', True)
+    ]
+    if not hero_slides and all_hero_slides:
+        hero_slides = [dict(all_hero_slides[0], raw_index=0)]
     hero_slider_data = dict(homepage_content.get('hero') or {}, slides=hero_slides)
 
     context = {

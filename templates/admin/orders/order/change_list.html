@@ -1644,13 +1644,16 @@
               <!-- Right 6 cols: Sticky Interactive Storefront Preview -->
               <div class="xl:col-span-6 xl:sticky xl:top-4" id="hpPreviewColumn">
                 <div class="rounded-xl bg-[#090a0d] border border-white/[0.08] p-3 sm:p-4 space-y-3 shadow-2xl">
-                  <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
+                  <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
                     <div class="flex items-center gap-2 min-w-0">
                       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
                       <span class="text-[11px] font-mono uppercase tracking-wider text-neutral-200 truncate">Live Storefront Canvas</span>
                       <span id="hpPreviewWidthLabel" class="text-[10px] font-mono text-[#9ca3af] px-2 py-0.5 rounded bg-[#171920] border border-[#21242d] whitespace-nowrap">390px Mobile</span>
                     </div>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
+                      <button type="button" onclick="toggleHpVisualEditMode()" id="hpVisualEditToggleBtn" title="Toggle Click-to-Edit directly on the preview" class="btn-primary glow-emerald inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold font-sans cursor-pointer border border-[#10b981]/40" style="background-color: #10b981; color: #07080a !important; text-decoration: none !important;">
+                        <span style="color: #07080a !important;">✦ Click-to-Edit</span>
+                      </button>
                       <button type="button" onclick="toggleHpPreviewExpanded()" id="hpPreviewExpandBtn" class="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-mono text-neutral-300 hover:text-white cursor-pointer" style="text-decoration: none !important;">
                         <span id="hpPreviewExpandIcon">⤢</span>
                         <span id="hpPreviewExpandText">Expand</span>
@@ -1659,6 +1662,9 @@
                         <span>↻ Refresh</span>
                       </button>
                     </div>
+                  </div>
+                  <div id="hpVisualEditHint" class="text-[11px] text-[#9ca3af] font-sans flex items-center justify-between gap-2 px-1">
+                    <span>Click any text, badge, button, icon, link, or image directly inside the preview to edit inline.</span>
                   </div>
 
                   <div id="hpPreviewStage" class="w-full flex justify-center bg-[#07080a] rounded-lg border border-[#21242d] p-2 sm:p-3 overflow-hidden">
@@ -3547,11 +3553,49 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  window.pushHomepageLivePreview = function() {
+  let hpVisualEditMode = true;
+
+  window.pushHomepageLivePreview = function(opts) {
     const frame = document.getElementById('homepagePreviewFrame');
     if (frame && frame.contentWindow) {
-      frame.contentWindow.postMessage({ type: 'luckjary_homepage_preview', content: homepageContentState }, window.location.origin);
+      frame.contentWindow.postMessage({
+        type: 'luckjary_homepage_preview',
+        content: homepageContentState,
+        skipPath: opts && opts.skipPath ? opts.skipPath : null
+      }, window.location.origin);
     }
+  };
+
+  window.pushHpEditModeToFrame = function() {
+    const frame = document.getElementById('homepagePreviewFrame');
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: 'luckjary_set_edit_mode', enabled: hpVisualEditMode }, window.location.origin);
+    }
+  };
+
+  window.toggleHpVisualEditMode = function() {
+    hpVisualEditMode = !hpVisualEditMode;
+    const btn = document.getElementById('hpVisualEditToggleBtn');
+    const hint = document.getElementById('hpVisualEditHint');
+    if (btn) {
+      if (hpVisualEditMode) {
+        btn.className = 'btn-primary glow-emerald inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold font-sans cursor-pointer border border-[#10b981]/40';
+        btn.style.backgroundColor = '#10b981';
+        btn.style.color = '#07080a';
+        btn.innerHTML = '<span style="color: #07080a !important;">✦ Click-to-Edit</span>';
+      } else {
+        btn.className = 'btn-secondary inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-mono text-neutral-300 hover:text-white cursor-pointer';
+        btn.style.backgroundColor = '#171920';
+        btn.style.color = '#e5e5e5';
+        btn.innerHTML = '<span>Browse Mode</span>';
+      }
+    }
+    if (hint) {
+      hint.innerHTML = hpVisualEditMode
+        ? '<span>Click any text, badge, button, icon, link, or image directly inside the preview to edit inline.</span>'
+        : '<span>Browse mode active — links, sliders, and autoplay behave like the live storefront.</span>';
+    }
+    window.pushHpEditModeToFrame();
   };
 
   let hpPreviewDevice = 'mobile';
@@ -3600,6 +3644,7 @@ document.addEventListener('DOMContentLoaded', () => {
       frame.setAttribute('src', frame.dataset.src);
       frame.addEventListener('load', () => {
         window.pushHomepageLivePreview();
+        window.pushHpEditModeToFrame();
       }, { once: true });
     }
     requestAnimationFrame(() => window.applyHpPreviewScale());
@@ -3611,6 +3656,7 @@ document.addEventListener('DOMContentLoaded', () => {
     frame.setAttribute('src', `/?builder_preview=1&t=${Date.now()}`);
     frame.addEventListener('load', () => {
       window.pushHomepageLivePreview();
+      window.pushHpEditModeToFrame();
     }, { once: true });
   };
 
@@ -3887,7 +3933,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (field.type === 'checkbox') {
       return `
         <label class="${spanCls} flex items-center gap-2.5 p-2.5 rounded-lg bg-[#0d0e10] border border-[#21242d] cursor-pointer select-none">
-          <input type="checkbox" ${val ? 'checked' : ''} onchange="onHpFieldChange('${field.path}', this.checked)" class="accent-emerald-500 w-4 h-4 cursor-pointer">
+          <input type="checkbox" data-hp-input="${field.path}" ${val ? 'checked' : ''} onchange="onHpFieldChange('${field.path}', this.checked)" class="accent-emerald-500 w-4 h-4 cursor-pointer">
           <span class="text-xs text-neutral-200 font-sans">${field.label}</span>
         </label>`;
     }
@@ -3900,7 +3946,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <label class="text-[10px] font-mono uppercase tracking-wider text-[#9ca3af]">${field.label}</label>
             <span data-hp-range-val="${field.path}" class="text-[11px] font-mono text-emerald-400 font-semibold">${numVal}${suffix}</span>
           </div>
-          <input type="range" min="${field.min ?? 1}" max="${field.max ?? 20}" step="${field.step ?? 1}" value="${numVal}"
+          <input type="range" data-hp-input="${field.path}" min="${field.min ?? 1}" max="${field.max ?? 20}" step="${field.step ?? 1}" value="${numVal}"
                  oninput="onHpRangeChange('${field.path}', this.value, '${suffix}')"
                  class="w-full accent-emerald-500 cursor-pointer">
         </div>`;
@@ -3909,7 +3955,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return `
         <div class="${spanCls}">
           <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1">${field.label}</label>
-          <textarea rows="2" oninput="onHpFieldChange('${field.path}', this.value)" class="${inputCls}">${escapeHpAttr(val)}</textarea>
+          <textarea rows="2" data-hp-input="${field.path}" oninput="onHpFieldChange('${field.path}', this.value)" class="${inputCls}">${escapeHpAttr(val)}</textarea>
         </div>`;
     }
     if (field.type === 'select') {
@@ -3917,7 +3963,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return `
         <div class="${spanCls}">
           <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1">${field.label}</label>
-          <select onchange="onHpFieldChange('${field.path}', this.value)" class="${inputCls} cursor-pointer">${opts}</select>
+          <select data-hp-input="${field.path}" onchange="onHpFieldChange('${field.path}', this.value)" class="${inputCls} cursor-pointer">${opts}</select>
         </div>`;
     }
     if (field.type === 'image') {
@@ -3940,7 +3986,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return `
       <div class="${spanCls}">
         <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1">${field.label}</label>
-        <input type="text" value="${escapeHpAttr(val)}" oninput="onHpFieldChange('${field.path}', this.value)" class="${cls}">
+        <input type="text" data-hp-input="${field.path}" value="${escapeHpAttr(val)}" oninput="onHpFieldChange('${field.path}', this.value)" class="${cls}">
       </div>`;
   }
 
@@ -4122,6 +4168,115 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   renderHomepageBuilder();
+
+  // Two-way sync from Elementor-style Preview Canvas back to Left Inspector
+  window.addEventListener('message', async (event) => {
+    if (event.origin !== window.location.origin || !event.data) return;
+    const frame = document.getElementById('homepagePreviewFrame');
+    if (frame && frame.contentWindow && event.source !== frame.contentWindow) return;
+
+    if (event.data.type === 'luckjary_preview_field_update' && event.data.path) {
+      const { path, value } = event.data;
+      setHpVal(path, value);
+      if (path.startsWith('hero.slides.')) {
+        syncHeroSlide0ToLegacy();
+        const match = path.match(/^hero\.slides\.(\d+)\.(.+)$/);
+        if (match) {
+          const sIdx = match[1];
+          const fieldName = match[2];
+          if (fieldName === 'title') {
+            const titleEl = document.querySelector(`[data-hp-slide-title="${sIdx}"]`);
+            if (titleEl) titleEl.textContent = value || 'Untitled Slide';
+          } else if (fieldName === 'offer_highlight') {
+            const badgeEl = document.querySelector(`[data-hp-slide-highlight="${sIdx}"]`);
+            if (badgeEl) {
+              badgeEl.textContent = value;
+              badgeEl.classList.toggle('hidden', !String(value || '').trim());
+            }
+          }
+        }
+      }
+      const inputEl = document.querySelector(`[data-hp-input="${path}"]`);
+      if (inputEl) {
+        if (inputEl.type === 'checkbox') {
+          inputEl.checked = !!value;
+        } else if (inputEl.value !== String(value ?? '')) {
+          inputEl.value = String(value ?? '');
+        }
+      }
+      if (path.endsWith('.image_url')) {
+        const thumb = document.querySelector(`[data-hp-thumb="${path}"]`);
+        if (thumb) thumb.src = value;
+      }
+      markHpUnsaved();
+    }
+
+    if (event.data.type === 'luckjary_preview_select') {
+      const { path, sectionKey, slideRawIndex } = event.data;
+      let needsRender = false;
+      if (sectionKey && !hpOpenSections.has(sectionKey)) {
+        hpOpenSections.add(sectionKey);
+        needsRender = true;
+      }
+      if (typeof slideRawIndex === 'number' && !hpOpenHeroSlides.has(slideRawIndex)) {
+        hpOpenHeroSlides.add(slideRawIndex);
+        needsRender = true;
+      }
+      if (needsRender) {
+        renderHomepageBuilder();
+      }
+      if (path) {
+        const inputEl = document.querySelector(`[data-hp-input="${path}"]`);
+        if (inputEl) {
+          inputEl.classList.add('ring-2', 'ring-emerald-500/70');
+          setTimeout(() => inputEl.classList.remove('ring-2', 'ring-emerald-500/70'), 1400);
+          const rect = inputEl.getBoundingClientRect();
+          if (rect.top < 80 || rect.bottom > window.innerHeight - 40) {
+            inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      }
+    }
+
+    if (event.data.type === 'luckjary_preview_upload_image' && event.data.path && event.data.file) {
+      const { path, imageKey, file } = event.data;
+      try {
+        const blob = await compressSiteImageIfNeeded(file);
+        const fd = new FormData();
+        fd.append('image_key', imageKey || 'hp-preview-upload');
+        fd.append('image', blob, file.name || `${imageKey || 'hp-image'}.webp`);
+        const resp = await fetch('/admin/api/theme-customize/upload-image/', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': getCsrfToken() },
+          body: fd
+        });
+        const data = await parseJsonSafe(resp);
+        if (!resp.ok || data.status !== 'ok') {
+          showToast(data.message || 'Image upload failed');
+          if (frame && frame.contentWindow) {
+            frame.contentWindow.postMessage({ type: 'luckjary_preview_upload_done', path, imageUrl: '' }, window.location.origin);
+          }
+        } else {
+          setHpVal(path, data.image_url);
+          if (path.startsWith('hero.slides.')) syncHeroSlide0ToLegacy();
+          const inputEl = document.querySelector(`[data-hp-input="${path}"]`);
+          if (inputEl) inputEl.value = data.image_url;
+          const thumb = document.querySelector(`[data-hp-thumb="${path}"]`);
+          if (thumb) thumb.src = data.image_url;
+          markHpUnsaved();
+          if (frame && frame.contentWindow) {
+            frame.contentWindow.postMessage({ type: 'luckjary_preview_upload_done', path, imageUrl: data.image_url }, window.location.origin);
+          }
+          showToast('Image uploaded! Click Save & Publish to persist.');
+        }
+      } catch (err) {
+        showToast('Image upload failed');
+        if (frame && frame.contentWindow) {
+          frame.contentWindow.postMessage({ type: 'luckjary_preview_upload_done', path, imageUrl: '' }, window.location.origin);
+        }
+      }
+    }
+  });
 
   // Hash change listener
   window.addEventListener('hashchange', handleRouteHash);

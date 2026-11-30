@@ -232,11 +232,14 @@
         <div id="hero-slider-track"
              style="{% if homepage_content.hero.transition_style == 'slide' %}display: flex; transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1); transform: translateX(0%);{% else %}display: grid; grid-template-columns: 1fr;{% endif %}">
           {% for slide in active_slides %}
+          {% with raw_idx=slide.raw_index|default:forloop.counter0 %}
           <div class="hero-slide relative w-full min-h-[420px] lg:min-h-[480px] flex items-center"
                data-slide-index="{{ forloop.counter0 }}"
+               data-slide-raw-index="{{ raw_idx }}"
                aria-hidden="{% if not forloop.first %}true{% else %}false{% endif %}"
                style="{% if homepage_content.hero.transition_style == 'slide' %}min-width: 100%; opacity: 1; position: relative;{% else %}grid-area: 1 / 1; width: 100%; transition: opacity 650ms ease; opacity: {% if forloop.first %}1{% else %}0{% endif %}; z-index: {% if forloop.first %}10{% else %}0{% endif %}; pointer-events: {% if forloop.first %}auto{% else %}none{% endif %};{% endif %}">
             <img src="{{ slide.image_url }}"
+                 data-hp-src="hero.slides.{{ raw_idx }}.image_url"
                  onerror="this.onerror=null; this.src='{{ theme_settings.hero_poster_url|default:"https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=2000&q=85" }}';"
                  alt="{{ slide.title }}"
                  class="absolute inset-0 w-full h-full object-cover">
@@ -244,39 +247,40 @@
 
             <!-- Overlaid Promotional / Editorial Offer -->
             <div class="hero-slide-content relative z-10 px-4 sm:px-14 lg:px-20 pt-8 pb-16 sm:py-gutter-xl flex flex-col items-start gap-gutter-md max-w-2xl text-dark-on-surface">
-              {% if slide.eyebrow %}
-              <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-champagne">{{ slide.eyebrow }}</span>
+              {% if is_builder_preview or slide.eyebrow %}
+              <span data-design-text-token="label-md" data-hp-field="hero.slides.{{ raw_idx }}.eyebrow" class="font-label text-label-md uppercase text-champagne {% if not slide.eyebrow %}hidden{% endif %}">{{ slide.eyebrow }}</span>
               {% endif %}
               {% if forloop.first %}
-              <h1 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance">
+              <h1 data-design-text-token="display-lg" data-hp-field="hero.slides.{{ raw_idx }}.title" class="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance">
                 {{ slide.title }}
               </h1>
               {% else %}
-              <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance">
+              <h2 data-design-text-token="display-lg" data-hp-field="hero.slides.{{ raw_idx }}.title" class="font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance">
                 {{ slide.title }}
               </h2>
               {% endif %}
-              {% if slide.offer_badge or slide.offer_highlight or slide.offer_subtitle %}
-              <div class="border border-champagne rounded-md px-gutter-lg py-gutter-md bg-dark-surface-container-lowest/85 flex flex-col gap-gutter-xs w-full max-w-xs">
-                {% if slide.offer_badge %}
-                <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase bg-cream-soft text-burgundy-deep px-2.5 py-0.5 rounded-sm w-fit">{{ slide.offer_badge }}</span>
+              {% if is_builder_preview or slide.offer_badge or slide.offer_highlight or slide.offer_subtitle %}
+              <div class="border border-champagne rounded-md px-gutter-lg py-gutter-md bg-dark-surface-container-lowest/85 flex flex-col gap-gutter-xs w-full max-w-xs {% if not slide.offer_badge and not slide.offer_highlight and not slide.offer_subtitle %}hidden{% endif %}">
+                {% if is_builder_preview or slide.offer_badge %}
+                <span data-design-text-token="label-sm" data-hp-field="hero.slides.{{ raw_idx }}.offer_badge" class="font-label text-label-sm uppercase bg-cream-soft text-burgundy-deep px-2.5 py-0.5 rounded-sm w-fit {% if not slide.offer_badge %}hidden{% endif %}">{{ slide.offer_badge }}</span>
                 {% endif %}
-                {% if slide.offer_highlight %}
-                <span data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-champagne tabular-nums">{{ slide.offer_highlight }}</span>
+                {% if is_builder_preview or slide.offer_highlight %}
+                <span data-design-text-token="display-lg" data-hp-field="hero.slides.{{ raw_idx }}.offer_highlight" class="font-display text-display-lg-mobile md:text-display-lg text-champagne tabular-nums {% if not slide.offer_highlight %}hidden{% endif %}">{{ slide.offer_highlight }}</span>
                 {% endif %}
-                {% if slide.offer_subtitle %}
-                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">{{ slide.offer_subtitle }}</span>
+                {% if is_builder_preview or slide.offer_subtitle %}
+                <span data-design-text-token="body-sm" data-hp-field="hero.slides.{{ raw_idx }}.offer_subtitle" class="font-body text-body-sm text-dark-on-surface-variant {% if not slide.offer_subtitle %}hidden{% endif %}">{{ slide.offer_subtitle }}</span>
                 {% endif %}
               </div>
               {% endif %}
-              {% if slide.cta_text %}
-              <a href="{{ slide.cta_url|default:'/shop/' }}" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-sm bg-cream text-burgundy-deep px-6 py-3 rounded-sm uppercase tracking-wider hover:bg-white-pure transition-colors duration-state-change">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg">{{ slide.cta_text }}</span>
+              {% if is_builder_preview or slide.cta_text %}
+              <a href="{{ slide.cta_url|default:'/shop/' }}" data-hp-href="hero.slides.{{ raw_idx }}.cta_url" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-sm bg-cream text-burgundy-deep px-6 py-3 rounded-sm uppercase tracking-wider hover:bg-white-pure transition-colors duration-state-change {% if not slide.cta_text %}hidden{% endif %}">
+                <span data-design-text-token="label-lg" data-hp-field="hero.slides.{{ raw_idx }}.cta_text" class="font-label text-label-lg">{{ slide.cta_text }}</span>
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
               </a>
               {% endif %}
             </div>
           </div>
+          {% endwith %}
           {% endfor %}
         </div>
 
@@ -329,7 +333,7 @@
       {% if is_builder_preview or homepage_content.hero.strip_enabled %}
       <div data-hp-section="hero.strip" class="relative z-10 bg-white-pure border-t border-light-outline-variant px-gutter-md md:px-10 py-gutter-md flex flex-wrap items-center justify-center gap-gutter-md md:gap-gutter-lg text-center {% if not homepage_content.hero.strip_enabled %}hidden{% endif %}">
         <div class="flex items-center gap-gutter-sm">
-          <span class="material-symbols-outlined text-light-primary text-title-md" data-hp-field="hero.strip_icon" aria-hidden="true">{{ homepage_content.hero.strip_icon }}</span>
+          <span class="material-symbols-outlined text-light-primary text-title-md" data-hp-field="hero.strip_icon" data-hp-icon="true" aria-hidden="true">{{ homepage_content.hero.strip_icon }}</span>
           <span data-design-text-token="body-sm" data-hp-field="hero.strip_text_primary" class="font-body text-body-sm text-light-on-surface">{{ homepage_content.hero.strip_text_primary }}</span>
         </div>
         <span class="text-light-outline-variant hidden sm:inline">|</span>
@@ -370,7 +374,53 @@
         <!-- Right Overlaid White Product Carousel -->
         <div class="lg:col-span-6 p-gutter-md sm:p-gutter-lg flex flex-col justify-between gap-gutter-md sm:gap-gutter-lg">
           <div id="carousel-track" class="-mx-gutter-md px-gutter-md sm:mx-0 sm:px-0 flex sm:grid sm:grid-cols-3 gap-gutter-sm sm:gap-gutter-md items-stretch overflow-x-auto sm:overflow-visible snap-x snap-mandatory scroll-pl-gutter-md sm:scroll-pl-0 no-scrollbar">
-            {% if homepage_content.carousel.source_mode != 'custom' and featured_products %}
+            {% if is_builder_preview %}
+              {% if featured_products %}
+              <div id="carousel-auto-cards" class="{% if homepage_content.carousel.source_mode == 'custom' %}hidden{% else %}contents{% endif %}">
+                {% for prod in featured_products %}
+                <a href="{{ prod.get_absolute_url }}"
+                   data-carousel-auto-card="true"
+                   class="carousel-card {% if forloop.counter0 >= 3 %}sm:hidden{% endif %} w-52 shrink-0 snap-start sm:w-auto sm:shrink h-full bg-white-pure rounded-sm border border-light-outline-variant p-gutter-sm flex flex-col justify-between gap-gutter-sm hover:border-light-primary transition-colors duration-state-change">
+                  <div class="aspect-square bg-light-surface-container-low rounded-sm overflow-hidden">
+                    <img src="{{ prod.primary_image }}"
+                         onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1599643477877-530eb83abc8e?auto=format&fit=crop&w=800&q=80';"
+                         alt="{{ prod.title }}"
+                         class="w-full h-full object-cover">
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs px-1">
+                    <div class="flex items-baseline gap-gutter-xs">
+                      <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface tabular-nums">${{ prod.price|floatformat:0 }}</span>
+                      {% if prod.compare_at_price %}
+                      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-through tabular-nums">${{ prod.compare_at_price|floatformat:0 }}</span>
+                      {% endif %}
+                    </div>
+                    <h3 data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant line-clamp-1">{{ prod.title }}</h3>
+                  </div>
+                </a>
+                {% endfor %}
+              </div>
+              {% endif %}
+              <div id="carousel-custom-cards" class="{% if homepage_content.carousel.source_mode != 'custom' and featured_products %}hidden{% else %}contents{% endif %}">
+                {% for card in homepage_content.carousel.cards %}
+                <a href="{{ card.link_url }}" data-hp-href="carousel.cards.{{ forloop.counter0 }}.link_url" class="carousel-card w-52 shrink-0 snap-start sm:w-auto sm:shrink h-full bg-white-pure rounded-sm border border-light-outline-variant p-gutter-sm flex flex-col justify-between gap-gutter-sm hover:border-light-primary transition-colors duration-state-change">
+                  <div class="aspect-square bg-light-surface-container-low rounded-sm overflow-hidden">
+                    <img src="{{ card.image_url }}"
+                         data-hp-src="carousel.cards.{{ forloop.counter0 }}.image_url"
+                         onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1599643477877-530eb83abc8e?auto=format&fit=crop&w=800&q=80';"
+                         alt="{{ card.title }}"
+                         class="w-full h-full object-cover">
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs px-1">
+                    <div class="flex items-baseline gap-gutter-xs">
+                      <span data-design-text-token="title-sm" data-hp-field="carousel.cards.{{ forloop.counter0 }}.price" class="font-title text-title-sm text-light-on-surface tabular-nums">{{ card.price }}</span>
+                      <span data-design-text-token="body-sm" data-hp-field="carousel.cards.{{ forloop.counter0 }}.compare_price" class="font-body text-body-sm text-light-on-surface-variant line-through tabular-nums">{{ card.compare_price }}</span>
+                    </div>
+                    <h3 data-design-text-token="body-sm" data-hp-field="carousel.cards.{{ forloop.counter0 }}.title" class="font-body text-body-sm text-light-on-surface-variant line-clamp-1">{{ card.title }}</h3>
+                  </div>
+                </a>
+                {% endfor %}
+              </div>
+            {% elif homepage_content.carousel.source_mode != 'custom' and featured_products %}
               {% for prod in featured_products %}
               <a href="{{ prod.get_absolute_url }}"
                  class="carousel-card {% if forloop.counter0 >= 3 %}sm:hidden{% endif %} w-52 shrink-0 snap-start sm:w-auto sm:shrink h-full bg-white-pure rounded-sm border border-light-outline-variant p-gutter-sm flex flex-col justify-between gap-gutter-sm hover:border-light-primary transition-colors duration-state-change">
@@ -504,7 +554,7 @@
     <div class="bg-cream border border-light-outline-variant rounded-md p-gutter-xl grid grid-cols-1 lg:grid-cols-12 items-center gap-gutter-lg">
       <div class="lg:col-span-2 flex flex-col items-center text-center gap-gutter-sm">
         <span class="w-14 h-14 rounded-full bg-white-pure text-light-primary border border-light-outline-variant inline-flex items-center justify-center">
-          <span class="material-symbols-outlined text-headline-md" data-hp-field="wrapped.icon" aria-hidden="true">{{ homepage_content.wrapped.icon }}</span>
+          <span class="material-symbols-outlined text-headline-md" data-hp-field="wrapped.icon" data-hp-icon="true" aria-hidden="true">{{ homepage_content.wrapped.icon }}</span>
         </span>
         <h2 data-design-text-token="title-md" data-hp-field="wrapped.title" class="font-title text-title-md text-light-primary">{{ homepage_content.wrapped.title }}</h2>
       </div>
@@ -573,7 +623,7 @@
       {% for badge in homepage_content.trust_guarantees.items %}
       <div class="py-gutter-md px-gutter-sm lg:p-0 {% if forloop.counter == 1 %}border-r border-b{% elif forloop.counter == 2 %}border-b{% elif forloop.counter == 3 %}border-r{% endif %} border-light-outline-variant lg:border-0 flex flex-col lg:flex-row items-center justify-center text-center lg:text-left gap-gutter-xs lg:gap-gutter-sm">
         <span class="w-10 h-10 rounded-full bg-cream text-light-primary inline-flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-title-md" data-hp-field="trust_guarantees.items.{{ forloop.counter0 }}.icon" aria-hidden="true">{{ badge.icon }}</span>
+          <span class="material-symbols-outlined text-title-md" data-hp-field="trust_guarantees.items.{{ forloop.counter0 }}.icon" data-hp-icon="true" aria-hidden="true">{{ badge.icon }}</span>
         </span>
         <span data-design-text-token="title-sm" data-hp-field="trust_guarantees.items.{{ forloop.counter0 }}.label" class="font-title text-title-sm text-light-on-surface">{{ badge.label }}</span>
       </div>
@@ -711,8 +761,17 @@
 
     function getActiveHeroSlides(cfg) {
       var all = Array.isArray(cfg && cfg.slides) ? cfg.slides : [];
-      var active = all.filter(function (s) { return s && s.enabled !== false; });
-      if (!active.length && all.length) active = [all[0]];
+      var active = [];
+      all.forEach(function (s, idx) {
+        if (s && s.enabled !== false) {
+          var rawIdx = typeof s._rawIndex === 'number' ? s._rawIndex : (typeof s.raw_index === 'number' ? s.raw_index : idx);
+          active.push({ slide: s, rawIndex: rawIdx });
+        }
+      });
+      if (!active.length && all.length) {
+        var firstRaw = typeof all[0]._rawIndex === 'number' ? all[0]._rawIndex : (typeof all[0].raw_index === 'number' ? all[0].raw_index : 0);
+        active.push({ slide: all[0], rawIndex: firstRaw });
+      }
       return active;
     }
 
@@ -780,6 +839,7 @@
 
     function startHeroAutoplay() {
       stopHeroAutoplay();
+      if (window.__hpPreviewEditActive) return;
       var slides = getHeroSlideNodes();
       if (!heroConfig.autoplay || slides.length <= 1) return;
       if (heroConfig.pause_on_hover !== false && heroHovered) return;
@@ -800,14 +860,20 @@
       startHeroAutoplay();
     }
 
-    function buildHeroSlideElement(slide, idx) {
+    var isBuilderPreview = {% if is_builder_preview %}true{% else %}false{% endif %};
+
+    function buildHeroSlideElement(slide, idx, rawIndex) {
+      var rIdx = typeof rawIndex === 'number' ? rawIndex : idx;
+      var prefix = 'hero.slides.' + rIdx + '.';
       var wrap = document.createElement('div');
       wrap.className = 'hero-slide relative w-full min-h-[420px] lg:min-h-[480px] flex items-center';
       wrap.setAttribute('data-slide-index', String(idx));
+      wrap.setAttribute('data-slide-raw-index', String(rIdx));
 
       var img = document.createElement('img');
       img.src = slide.image_url || fallbackHeroImg;
       img.alt = slide.title || '';
+      img.setAttribute('data-hp-src', prefix + 'image_url');
       img.className = 'absolute inset-0 w-full h-full object-cover';
       img.onerror = function () {
         this.onerror = null;
@@ -823,58 +889,66 @@
       var content = document.createElement('div');
       content.className = 'hero-slide-content relative z-10 px-4 sm:px-14 lg:px-20 pt-8 pb-16 sm:py-gutter-xl flex flex-col items-start gap-gutter-md max-w-2xl text-dark-on-surface';
 
-      if (slide.eyebrow) {
+      if (isBuilderPreview || slide.eyebrow) {
         var eyebrow = document.createElement('span');
         eyebrow.setAttribute('data-design-text-token', 'label-md');
-        eyebrow.className = 'font-label text-label-md uppercase text-champagne';
-        eyebrow.textContent = slide.eyebrow;
+        eyebrow.setAttribute('data-hp-field', prefix + 'eyebrow');
+        eyebrow.className = 'font-label text-label-md uppercase text-champagne' + (!slide.eyebrow ? ' hidden' : '');
+        eyebrow.textContent = slide.eyebrow || '';
         content.appendChild(eyebrow);
       }
 
       var heading = document.createElement(idx === 0 ? 'h1' : 'h2');
       heading.setAttribute('data-design-text-token', 'display-lg');
+      heading.setAttribute('data-hp-field', prefix + 'title');
       heading.className = 'font-display text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance';
       heading.textContent = slide.title || '';
       content.appendChild(heading);
 
-      if (slide.offer_badge || slide.offer_highlight || slide.offer_subtitle) {
+      if (isBuilderPreview || slide.offer_badge || slide.offer_highlight || slide.offer_subtitle) {
         var box = document.createElement('div');
-        box.className = 'border border-champagne rounded-md px-gutter-lg py-gutter-md bg-dark-surface-container-lowest/85 flex flex-col gap-gutter-xs w-full max-w-xs';
-        if (slide.offer_badge) {
+        var hasOfferBox = !!(slide.offer_badge || slide.offer_highlight || slide.offer_subtitle);
+        box.className = 'hero-offer-box border border-champagne rounded-md px-gutter-lg py-gutter-md bg-dark-surface-container-lowest/85 flex flex-col gap-gutter-xs w-full max-w-xs' + (!hasOfferBox ? ' hidden' : '');
+        if (isBuilderPreview || slide.offer_badge) {
           var badge = document.createElement('span');
           badge.setAttribute('data-design-text-token', 'label-sm');
-          badge.className = 'font-label text-label-sm uppercase bg-cream-soft text-burgundy-deep px-2.5 py-0.5 rounded-sm w-fit';
-          badge.textContent = slide.offer_badge;
+          badge.setAttribute('data-hp-field', prefix + 'offer_badge');
+          badge.className = 'font-label text-label-sm uppercase bg-cream-soft text-burgundy-deep px-2.5 py-0.5 rounded-sm w-fit' + (!slide.offer_badge ? ' hidden' : '');
+          badge.textContent = slide.offer_badge || '';
           box.appendChild(badge);
         }
-        if (slide.offer_highlight) {
+        if (isBuilderPreview || slide.offer_highlight) {
           var highlight = document.createElement('span');
           highlight.setAttribute('data-design-text-token', 'display-lg');
-          highlight.className = 'font-display text-display-lg-mobile md:text-display-lg text-champagne tabular-nums';
-          highlight.textContent = slide.offer_highlight;
+          highlight.setAttribute('data-hp-field', prefix + 'offer_highlight');
+          highlight.className = 'font-display text-display-lg-mobile md:text-display-lg text-champagne tabular-nums' + (!slide.offer_highlight ? ' hidden' : '');
+          highlight.textContent = slide.offer_highlight || '';
           box.appendChild(highlight);
         }
-        if (slide.offer_subtitle) {
+        if (isBuilderPreview || slide.offer_subtitle) {
           var sub = document.createElement('span');
           sub.setAttribute('data-design-text-token', 'body-sm');
-          sub.className = 'font-body text-body-sm text-dark-on-surface-variant';
-          sub.textContent = slide.offer_subtitle;
+          sub.setAttribute('data-hp-field', prefix + 'offer_subtitle');
+          sub.className = 'font-body text-body-sm text-dark-on-surface-variant' + (!slide.offer_subtitle ? ' hidden' : '');
+          sub.textContent = slide.offer_subtitle || '';
           box.appendChild(sub);
         }
         content.appendChild(box);
       }
 
-      if (slide.cta_text) {
+      if (isBuilderPreview || slide.cta_text) {
         var cta = document.createElement('a');
         cta.href = slide.cta_url || '/shop/';
+        cta.setAttribute('data-hp-href', prefix + 'cta_url');
         cta.setAttribute('data-component-id', 'button-secondary');
         cta.setAttribute('data-component-type', 'button');
         cta.setAttribute('data-component-variant', 'secondary');
-        cta.className = 'inline-flex items-center gap-gutter-sm bg-cream text-burgundy-deep px-6 py-3 rounded-sm uppercase tracking-wider hover:bg-white-pure transition-colors duration-state-change';
+        cta.className = 'inline-flex items-center gap-gutter-sm bg-cream text-burgundy-deep px-6 py-3 rounded-sm uppercase tracking-wider hover:bg-white-pure transition-colors duration-state-change' + (!slide.cta_text ? ' hidden' : '');
         var ctaLbl = document.createElement('span');
         ctaLbl.setAttribute('data-design-text-token', 'label-lg');
+        ctaLbl.setAttribute('data-hp-field', prefix + 'cta_text');
         ctaLbl.className = 'font-label text-label-lg';
-        ctaLbl.textContent = slide.cta_text;
+        ctaLbl.textContent = slide.cta_text || '';
         var ctaIcon = document.createElement('span');
         ctaIcon.className = 'material-symbols-outlined text-title-md';
         ctaIcon.setAttribute('aria-hidden', 'true');
@@ -913,30 +987,65 @@
 
     function rebuildHeroSliderFromConfig(nextHeroConfig) {
       if (!heroTrack || !nextHeroConfig) return;
+      var prevTransition = heroConfig.transition_style === 'slide' ? 'slide' : 'fade';
       heroConfig = nextHeroConfig;
-      var activeSlides = getActiveHeroSlides(heroConfig);
-      heroTrack.innerHTML = '';
-      activeSlides.forEach(function (slide, idx) {
-        heroTrack.appendChild(buildHeroSlideElement(slide, idx));
-      });
+      var nextTransition = heroConfig.transition_style === 'slide' ? 'slide' : 'fade';
+      var activeItems = getActiveHeroSlides(heroConfig);
+      var existingNodes = getHeroSlideNodes();
+      var canPatchInPlace =
+        prevTransition === nextTransition &&
+        existingNodes.length === activeItems.length &&
+        activeItems.every(function (item, idx) {
+          return Number(existingNodes[idx].getAttribute('data-slide-raw-index')) === item.rawIndex;
+        });
 
-      if (heroDots) {
-        heroDots.innerHTML = '';
-        activeSlides.forEach(function (_, idx) {
-          var dot = document.createElement('button');
-          dot.type = 'button';
-          dot.className = 'hero-dot-btn w-2 h-2 rounded-full bg-cream/40 hover:bg-cream/75 transition-all duration-300 cursor-pointer border-0 p-0';
-          dot.setAttribute('data-slide-to', String(idx));
-          dot.setAttribute('aria-label', 'Go to slide ' + (idx + 1));
-          dot.addEventListener('click', function () {
-            goToHeroSlide(idx);
+      if (!canPatchInPlace) {
+        heroTrack.innerHTML = '';
+        activeItems.forEach(function (item, idx) {
+          heroTrack.appendChild(buildHeroSlideElement(item.slide, idx, item.rawIndex));
+        });
+
+        if (heroDots) {
+          heroDots.innerHTML = '';
+          activeItems.forEach(function (_, idx) {
+            var dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'hero-dot-btn w-2 h-2 rounded-full bg-cream/40 hover:bg-cream/75 transition-all duration-300 cursor-pointer border-0 p-0';
+            dot.setAttribute('data-slide-to', String(idx));
+            dot.setAttribute('aria-label', 'Go to slide ' + (idx + 1));
+            dot.addEventListener('click', function () {
+              goToHeroSlide(idx);
+            });
+            heroDots.appendChild(dot);
           });
-          heroDots.appendChild(dot);
+        }
+      } else if (isBuilderPreview) {
+        activeItems.forEach(function (item, idx) {
+          var node = existingNodes[idx];
+          var slide = item.slide || {};
+          var rIdx = item.rawIndex;
+          var prefix = 'hero.slides.' + rIdx + '.';
+          ['eyebrow', 'offer_badge', 'offer_highlight', 'offer_subtitle'].forEach(function (k) {
+            var el = node.querySelector('[data-hp-field="' + prefix + k + '"]');
+            if (el && document.activeElement !== el) {
+              el.classList.toggle('hidden', !String(slide[k] || '').trim());
+            }
+          });
+          var boxEl = node.querySelector('.hero-offer-box');
+          if (boxEl && (!boxEl.contains(document.activeElement))) {
+            var hasBox = !!(String(slide.offer_badge || '').trim() || String(slide.offer_highlight || '').trim() || String(slide.offer_subtitle || '').trim());
+            boxEl.classList.toggle('hidden', !hasBox);
+          }
+          var ctaEl = node.querySelector('[data-hp-href="' + prefix + 'cta_url"]');
+          var ctaLblEl = node.querySelector('[data-hp-field="' + prefix + 'cta_text"]');
+          if (ctaEl && document.activeElement !== ctaLblEl) {
+            ctaEl.classList.toggle('hidden', !String(slide.cta_text || '').trim());
+          }
         });
       }
 
-      if (heroIndex >= activeSlides.length) heroIndex = 0;
-      updateHeroControlsVisibility(activeSlides.length);
+      if (heroIndex >= activeItems.length) heroIndex = 0;
+      updateHeroControlsVisibility(activeItems.length);
       renderHeroActiveState();
       startHeroAutoplay();
     }
@@ -986,18 +1095,32 @@
 
     // --- 925 Diamonds Product Carousel ---
     var carouselTrack = document.getElementById('carousel-track');
-    var cards = Array.prototype.slice.call(document.querySelectorAll('#carousel-track .carousel-card'));
+    var autoCardsContainer = document.getElementById('carousel-auto-cards');
+    var customCardsContainer = document.getElementById('carousel-custom-cards');
+    var cards = Array.prototype.slice.call(
+      (autoCardsContainer || carouselTrack)
+        ? (autoCardsContainer || carouselTrack).querySelectorAll('.carousel-card')
+        : []
+    );
     var prevSlide = document.getElementById('prev-slide');
     var nextSlide = document.getElementById('next-slide');
     var pageSize = 3;
     var offset = 0;
 
+    function getVisibleCarouselCards() {
+      if (customCardsContainer && !customCardsContainer.classList.contains('hidden')) {
+        return Array.prototype.slice.call(customCardsContainer.querySelectorAll('.carousel-card'));
+      }
+      return cards;
+    }
+
     function renderDesktopSlide() {
-      if (cards.length <= pageSize) return;
-      cards.forEach(function (card, idx) {
+      var activeCards = getVisibleCarouselCards();
+      if (activeCards.length <= pageSize) return;
+      activeCards.forEach(function (card, idx) {
         var visible = false;
         for (var i = 0; i < pageSize; i++) {
-          if ((offset + i) % cards.length === idx) {
+          if ((offset + i) % activeCards.length === idx) {
             visible = true;
             break;
           }
@@ -1008,18 +1131,20 @@
 
     if (carouselTrack && prevSlide && nextSlide) {
       prevSlide.addEventListener('click', function () {
+        var activeCards = getVisibleCarouselCards();
         if (window.innerWidth < 640) {
           carouselTrack.scrollBy({ left: -216, behavior: 'smooth' });
-        } else {
-          offset = (offset - pageSize + cards.length) % cards.length;
+        } else if (activeCards.length > 0) {
+          offset = (offset - pageSize + activeCards.length) % activeCards.length;
           renderDesktopSlide();
         }
       });
       nextSlide.addEventListener('click', function () {
+        var activeCards = getVisibleCarouselCards();
         if (window.innerWidth < 640) {
           carouselTrack.scrollBy({ left: 216, behavior: 'smooth' });
-        } else {
-          offset = (offset + pageSize) % cards.length;
+        } else if (activeCards.length > 0) {
+          offset = (offset + pageSize) % activeCards.length;
           renderDesktopSlide();
         }
       });
@@ -1033,15 +1158,41 @@
       }, obj);
     }
 
+    function setLocalPath(obj, path, val) {
+      if (!obj || !path) return;
+      var parts = path.split('.');
+      var cur = obj;
+      for (var i = 0; i < parts.length - 1; i++) {
+        if (cur[parts[i]] === undefined || cur[parts[i]] === null) cur[parts[i]] = {};
+        cur = cur[parts[i]];
+      }
+      cur[parts[parts.length - 1]] = val;
+    }
+
+    var latestPreviewContent = null;
+    var onPreviewContentUpdated = null;
+
     window.addEventListener('message', function (event) {
       if (event.origin !== window.location.origin || !event.data) return;
       if (event.data.type === 'luckjary_homepage_preview' && event.data.content) {
         var content = event.data.content;
+        var skipPath = event.data.skipPath || null;
+        latestPreviewContent = content;
         if (content.hero) {
           rebuildHeroSliderFromConfig(content.hero);
         }
+        if (autoCardsContainer && customCardsContainer && content.carousel) {
+          var useCustom = content.carousel.source_mode === 'custom';
+          autoCardsContainer.classList.toggle('hidden', useCustom);
+          autoCardsContainer.classList.toggle('contents', !useCustom);
+          customCardsContainer.classList.toggle('hidden', !useCustom);
+          customCardsContainer.classList.toggle('contents', useCustom);
+        }
         document.querySelectorAll('[data-hp-field]').forEach(function (el) {
-          var val = resolvePath(content, el.getAttribute('data-hp-field'));
+          var fieldPath = el.getAttribute('data-hp-field');
+          if (skipPath && fieldPath === skipPath) return;
+          if (document.activeElement === el) return;
+          var val = resolvePath(content, fieldPath);
           if (val !== undefined && val !== null) el.textContent = String(val);
         });
         document.querySelectorAll('[data-hp-src]').forEach(function (el) {
@@ -1067,6 +1218,9 @@
             }
           }
         });
+        if (typeof onPreviewContentUpdated === 'function') {
+          onPreviewContentUpdated();
+        }
       }
       if (event.data.type === 'luckjary_hero_goto_slide' && typeof event.data.rawIndex === 'number') {
         var allSlides = Array.isArray(heroConfig && heroConfig.slides) ? heroConfig.slides : [];
@@ -1094,6 +1248,680 @@
         }
       }
     });
+
+    {% if is_builder_preview %}
+    // --- Elementor-Style Direct On-Canvas Preview Editor ---
+    (function initPreviewCanvasEditor() {
+      var previewEditMode = true;
+      window.__hpPreviewEditActive = true;
+      stopHeroAutoplay();
+      document.documentElement.classList.add('hp-edit-mode');
+
+      var styleEl = document.createElement('style');
+      styleEl.id = 'hp-preview-editor-styles';
+      styleEl.textContent = [
+        'html.hp-edit-mode [aria-hidden="true"].absolute.inset-0 { pointer-events: none !important; }',
+        'html.hp-edit-mode [data-hp-field]:not([data-hp-icon]):hover { outline: 1.5px dashed rgba(16,185,129,0.85) !important; outline-offset: 2px; border-radius: 3px; cursor: text !important; }',
+        'html.hp-edit-mode [data-hp-icon]:hover, html.hp-edit-mode [data-hp-placeholder]:hover, html.hp-edit-mode [data-hp-src]:hover, html.hp-edit-mode [data-carousel-auto-card]:hover { outline: 1.5px dashed rgba(16,185,129,0.85) !important; outline-offset: 2px; cursor: pointer !important; }',
+        'html.hp-edit-mode .hp-el-selected { outline: 2px solid #10b981 !important; outline-offset: 2px; box-shadow: 0 0 0 4px rgba(16,185,129,0.22) !important; border-radius: 3px; }',
+        'html.hp-edit-mode [contenteditable="true"]:focus { outline: 2px solid #10b981 !important; outline-offset: 2px; min-width: 12px; min-height: 1em; }',
+        '#hp-canvas-toolbar, #hp-canvas-toolbar * , #hp-canvas-popover, #hp-canvas-popover * { font-family: "Plus Jakarta Sans", system-ui, sans-serif !important; box-sizing: border-box; text-decoration: none !important; }',
+        '#hp-canvas-toolbar .hp-mono, #hp-canvas-popover .hp-mono { font-family: "JetBrains Mono", monospace !important; }',
+        '#hp-canvas-toolbar .material-symbols-outlined, #hp-canvas-popover .material-symbols-outlined { font-family: "Material Symbols Outlined" !important; }'
+      ].join('\n');
+      document.head.appendChild(styleEl);
+
+      var toolbar = document.createElement('div');
+      toolbar.id = 'hp-canvas-toolbar';
+      toolbar.style.cssText = 'position:fixed;z-index:99998;display:none;align-items:center;gap:4px;padding:4px 6px;border-radius:8px;background:#0d0e10;border:1px solid rgba(16,185,129,0.55);box-shadow:0 10px 30px rgba(0,0,0,0.55);max-width:calc(100vw - 16px);';
+      document.body.appendChild(toolbar);
+
+      var popover = document.createElement('div');
+      popover.id = 'hp-canvas-popover';
+      popover.style.cssText = 'position:fixed;z-index:99999;display:none;width:min(330px,calc(100vw - 16px));padding:12px;border-radius:10px;background:#111317;border:1px solid rgba(16,185,129,0.5);box-shadow:0 16px 40px rgba(0,0,0,0.72);color:#e5e5e5;';
+      document.body.appendChild(popover);
+
+      var CURATED_ICONS = [
+        'verified', 'workspace_premium', 'diamond', 'redeem',
+        'credit_card', 'local_shipping', 'event_repeat', 'autorenew',
+        'shield', 'favorite', 'star', 'auto_awesome',
+        'storefront', 'support_agent', 'lock', 'card_giftcard'
+      ];
+
+      var selectedState = null; // { targetEl, fieldEl, iconEl, placeholderEl, srcEl, hrefEl, sectionKey, slideRawIndex, label }
+      var activePopoverMode = null; // 'link' | 'image' | 'icon' | 'placeholder' | 'auto-card' | null
+      var hiddenUploadInput = document.createElement('input');
+      hiddenUploadInput.type = 'file';
+      hiddenUploadInput.accept = 'image/*';
+      hiddenUploadInput.style.display = 'none';
+      document.body.appendChild(hiddenUploadInput);
+
+      function sendToParent(msg) {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(msg, window.location.origin);
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getSectionKeyFromPath(path) {
+        if (!path) return null;
+        return String(path).split('.')[0] || null;
+      }
+
+      function getSlideRawIndexFromPath(path) {
+        if (!path) return null;
+        var m = String(path).match(/^hero\.slides\.(\d+)\./);
+        return m ? parseInt(m[1], 10) : null;
+      }
+
+      function deriveImageKey(path) {
+        if (!path) return 'hp-image';
+        var m;
+        if ((m = path.match(/^hero\.slides\.(\d+)\.image_url$/))) return 'hp-hero-slide-' + m[1];
+        if (path === 'carousel.bg_image_url') return 'hp-carousel-bg';
+        if ((m = path.match(/^carousel\.cards\.(\d+)\.image_url$/))) return 'hp-carousel-card-' + m[1];
+        if (path === 'bento.left.image_url') return 'hp-bento-left';
+        if (path === 'bento.top_right.image_url') return 'hp-bento-top-right';
+        if (path === 'bento.bottom_right.image_url') return 'hp-bento-bottom-right';
+        if ((m = path.match(/^wrapped\.items\.(\d+)\.image_url$/))) return 'hp-wrapped-' + m[1];
+        if (path === 'price_and_personalised.personalised.image_url') return 'hp-personalised';
+        if (path === 'vault_atelier.vault.image_url') return 'hp-vault-left';
+        if (path === 'vault_atelier.top_right.image_url') return 'hp-vault-top';
+        if (path === 'vault_atelier.bottom_right.image_url') return 'hp-vault-bottom';
+        return 'hp-' + path.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+      }
+
+      function formatFieldLabel(path) {
+        if (!path) return 'Element';
+        var p = String(path);
+        var m;
+        if ((m = p.match(/^hero\.slides\.(\d+)\.(.+)$/))) {
+          return 'Slide ' + (parseInt(m[1], 10) + 1) + ' · ' + m[2].replace(/_/g, ' ');
+        }
+        return p.split('.').map(function (part) {
+          if (/^\d+$/.test(part)) return '#' + (parseInt(part, 10) + 1);
+          return part.replace(/_/g, ' ');
+        }).join(' · ');
+      }
+
+      function getCurrentValue(path, fallbackEl, attrName) {
+        if (latestPreviewContent) {
+          var v = resolvePath(latestPreviewContent, path);
+          if (v !== undefined && v !== null) return String(v);
+        }
+        if (fallbackEl) {
+          if (attrName) return fallbackEl.getAttribute(attrName) || '';
+          return fallbackEl.textContent || '';
+        }
+        return '';
+      }
+
+      function emitFieldUpdate(path, value, skipDomEl) {
+        if (!path) return;
+        if (latestPreviewContent) setLocalPath(latestPreviewContent, path, value);
+        document.querySelectorAll('[data-hp-field="' + path + '"]').forEach(function (el) {
+          if (el !== skipDomEl && document.activeElement !== el) {
+            el.textContent = String(value);
+          }
+        });
+        document.querySelectorAll('[data-hp-src="' + path + '"]').forEach(function (el) {
+          if (value && el.getAttribute('src') !== value) el.setAttribute('src', value);
+        });
+        document.querySelectorAll('[data-hp-href="' + path + '"]').forEach(function (el) {
+          if (value) el.setAttribute('href', value);
+        });
+        document.querySelectorAll('[data-hp-placeholder="' + path + '"]').forEach(function (el) {
+          el.setAttribute('placeholder', String(value));
+        });
+        sendToParent({
+          type: 'luckjary_preview_field_update',
+          path: path,
+          value: value
+        });
+      }
+
+      function positionFloatingBox(boxEl, anchorEl, preferAbove) {
+        if (!boxEl || !anchorEl || boxEl.style.display === 'none') return;
+        var rect = anchorEl.getBoundingClientRect();
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        var bw = boxEl.offsetWidth || 260;
+        var bh = boxEl.offsetHeight || 36;
+        var left = Math.max(8, Math.min(rect.left, vw - bw - 8));
+        var top;
+        if (preferAbove) {
+          top = rect.top - bh - 8;
+          if (top < 8) top = rect.bottom + 8;
+        } else {
+          top = rect.bottom + 8;
+          if (top + bh > vh - 8) top = Math.max(8, rect.top - bh - 8);
+        }
+        top = Math.max(8, Math.min(top, vh - bh - 8));
+        boxEl.style.left = Math.round(left) + 'px';
+        boxEl.style.top = Math.round(top) + 'px';
+      }
+
+      function positionToolbarAndPopover() {
+        if (!selectedState || !selectedState.targetEl) return;
+        positionFloatingBox(toolbar, selectedState.targetEl, true);
+        if (popover.style.display !== 'none') {
+          var anchor = toolbar.style.display !== 'none' ? toolbar : selectedState.targetEl;
+          positionFloatingBox(popover, anchor, false);
+        }
+      }
+
+      function clearSelection() {
+        if (selectedState && selectedState.targetEl) {
+          selectedState.targetEl.classList.remove('hp-el-selected');
+        }
+        if (selectedState && selectedState.fieldEl && selectedState.fieldEl.isContentEditable) {
+          selectedState.fieldEl.removeAttribute('contenteditable');
+          selectedState.fieldEl.removeAttribute('spellcheck');
+        }
+        selectedState = null;
+        activePopoverMode = null;
+        toolbar.style.display = 'none';
+        popover.style.display = 'none';
+      }
+
+      function renderToolbar() {
+        if (!selectedState) {
+          toolbar.style.display = 'none';
+          return;
+        }
+        var btnStyle = 'padding:3px 7px;border-radius:5px;font-size:10px;font-weight:600;border:1px solid #21242d;background:#171920;color:#e5e5e5;cursor:pointer;white-space:nowrap;';
+        var activeBtnStyle = 'padding:3px 7px;border-radius:5px;font-size:10px;font-weight:700;border:1px solid #10b981;background:#10b981;color:#07080a;cursor:pointer;white-space:nowrap;';
+        var html = '<span class="hp-mono" style="font-size:10px;color:#10b981;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px;">' + escapeHtml(selectedState.label) + '</span>';
+
+        if (selectedState.slideRawIndex !== null && getHeroSlideNodes().length > 1) {
+          html += '<button type="button" data-hp-tb="prev-slide" title="Previous Slide" style="' + btnStyle + '">‹</button>';
+          html += '<button type="button" data-hp-tb="next-slide" title="Next Slide" style="' + btnStyle + '">›</button>';
+        }
+        if (selectedState.hrefEl) {
+          html += '<button type="button" data-hp-tb="link" style="' + (activePopoverMode === 'link' ? activeBtnStyle : btnStyle) + '">Link</button>';
+        }
+        if (selectedState.srcEl) {
+          html += '<button type="button" data-hp-tb="image" style="' + (activePopoverMode === 'image' ? activeBtnStyle : btnStyle) + '">Image</button>';
+        }
+        if (selectedState.iconEl) {
+          html += '<button type="button" data-hp-tb="icon" style="' + (activePopoverMode === 'icon' ? activeBtnStyle : btnStyle) + '">Icon</button>';
+        }
+        if (selectedState.placeholderEl) {
+          html += '<button type="button" data-hp-tb="placeholder" style="' + (activePopoverMode === 'placeholder' ? activeBtnStyle : btnStyle) + '">Hint</button>';
+        }
+        html += '<button type="button" data-hp-tb="close" title="Done (Esc)" style="padding:2px 6px;border-radius:5px;font-size:11px;border:1px solid #21242d;background:#171920;color:#9ca3af;cursor:pointer;">✕</button>';
+        toolbar.innerHTML = html;
+        toolbar.style.display = 'inline-flex';
+        positionToolbarAndPopover();
+      }
+
+      function openPopover(mode) {
+        if (!selectedState) return;
+        activePopoverMode = mode;
+        renderToolbar();
+
+        var inputStyle = 'width:100%;padding:7px 9px;border-radius:7px;background:#07080a;border:1px solid #21242d;color:#ffffff;font-size:12px;outline:none;';
+        var labelStyle = 'display:block;font-size:10px;color:#9ca3af;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px;';
+        var primaryBtnStyle = 'padding:7px 12px;border-radius:7px;background:#10b981;color:#07080a;font-size:11px;font-weight:700;border:none;cursor:pointer;white-space:nowrap;';
+        var secBtnStyle = 'padding:7px 10px;border-radius:7px;background:#171920;color:#e5e5e5;font-size:11px;font-weight:600;border:1px solid #21242d;cursor:pointer;white-space:nowrap;';
+
+        if (mode === 'link' && selectedState.hrefEl) {
+          var linkPath = selectedState.hrefEl.getAttribute('data-hp-href');
+          var linkVal = getCurrentValue(linkPath, selectedState.hrefEl, 'href');
+          popover.innerHTML =
+            '<div class="hp-mono" style="' + labelStyle + '">Target Link URL · ' + escapeHtml(formatFieldLabel(linkPath)) + '</div>' +
+            '<input id="hpPopoverUrlInput" class="hp-mono" type="text" value="' + escapeHtml(linkVal) + '" placeholder="/shop/" style="' + inputStyle + '">' +
+            '<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">' +
+              '<button type="button" data-hp-pop-close="1" style="' + primaryBtnStyle + '">Done</button>' +
+            '</div>';
+          popover.style.display = 'block';
+          positionToolbarAndPopover();
+          var urlIn = document.getElementById('hpPopoverUrlInput');
+          if (urlIn) {
+            urlIn.focus();
+            urlIn.addEventListener('input', function () {
+              emitFieldUpdate(linkPath, urlIn.value);
+            });
+          }
+          return;
+        }
+
+        if (mode === 'image' && selectedState.srcEl) {
+          var imgPath = selectedState.srcEl.getAttribute('data-hp-src');
+          var imgVal = getCurrentValue(imgPath, selectedState.srcEl, 'src');
+          var alsoHrefPath = selectedState.hrefEl ? selectedState.hrefEl.getAttribute('data-hp-href') : null;
+          var alsoHrefVal = alsoHrefPath ? getCurrentValue(alsoHrefPath, selectedState.hrefEl, 'href') : '';
+          popover.innerHTML =
+            '<div class="hp-mono" style="' + labelStyle + '">Image · ' + escapeHtml(formatFieldLabel(imgPath)) + '</div>' +
+            '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">' +
+              '<img id="hpPopoverImgThumb" src="' + escapeHtml(imgVal) + '" style="width:42px;height:42px;border-radius:6px;object-fit:cover;border:1px solid #21242d;background:#07080a;flex-shrink:0;">' +
+              '<input id="hpPopoverImgInput" class="hp-mono" type="text" value="' + escapeHtml(imgVal) + '" placeholder="https://..." style="' + inputStyle + '">' +
+            '</div>' +
+            (alsoHrefPath ? (
+              '<div class="hp-mono" style="' + labelStyle + 'margin-top:8px;">Card Link URL</div>' +
+              '<input id="hpPopoverCardHrefInput" class="hp-mono" type="text" value="' + escapeHtml(alsoHrefVal) + '" placeholder="/shop/" style="' + inputStyle + 'margin-bottom:8px;">'
+            ) : '') +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;">' +
+              '<button type="button" id="hpPopoverUploadBtn" style="' + primaryBtnStyle + '">+ Upload Image</button>' +
+              '<button type="button" data-hp-pop-close="1" style="' + secBtnStyle + '">Done</button>' +
+            '</div>';
+          popover.style.display = 'block';
+          positionToolbarAndPopover();
+          var imgIn = document.getElementById('hpPopoverImgInput');
+          var thumb = document.getElementById('hpPopoverImgThumb');
+          if (imgIn) {
+            imgIn.addEventListener('input', function () {
+              if (thumb) thumb.src = imgIn.value;
+              emitFieldUpdate(imgPath, imgIn.value);
+            });
+          }
+          var cardHrefIn = document.getElementById('hpPopoverCardHrefInput');
+          if (cardHrefIn && alsoHrefPath) {
+            cardHrefIn.addEventListener('input', function () {
+              emitFieldUpdate(alsoHrefPath, cardHrefIn.value);
+            });
+          }
+          var upBtn = document.getElementById('hpPopoverUploadBtn');
+          if (upBtn) {
+            upBtn.addEventListener('click', function () {
+              hiddenUploadInput.setAttribute('data-target-path', imgPath);
+              hiddenUploadInput.click();
+            });
+          }
+          return;
+        }
+
+        if (mode === 'icon' && selectedState.iconEl) {
+          var iconPath = selectedState.iconEl.getAttribute('data-hp-field');
+          var iconVal = getCurrentValue(iconPath, selectedState.iconEl);
+          var iconsGrid = CURATED_ICONS.map(function (ic) {
+            var isCur = ic === iconVal.trim();
+            return '<button type="button" data-hp-pick-icon="' + ic + '" title="' + ic + '" style="width:32px;height:32px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid ' + (isCur ? '#10b981' : '#21242d') + ';background:' + (isCur ? 'rgba(16,185,129,0.18)' : '#07080a') + ';color:' + (isCur ? '#10b981' : '#e5e5e5') + ';"><span class="material-symbols-outlined" style="font-size:18px;">' + ic + '</span></button>';
+          }).join('');
+          popover.innerHTML =
+            '<div class="hp-mono" style="' + labelStyle + '">Material Icon · ' + escapeHtml(formatFieldLabel(iconPath)) + '</div>' +
+            '<input id="hpPopoverIconInput" class="hp-mono" type="text" value="' + escapeHtml(iconVal) + '" placeholder="verified" style="' + inputStyle + 'margin-bottom:8px;">' +
+            '<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:8px;">' + iconsGrid + '</div>' +
+            '<div style="display:flex;justify-content:flex-end;">' +
+              '<button type="button" data-hp-pop-close="1" style="' + primaryBtnStyle + '">Done</button>' +
+            '</div>';
+          popover.style.display = 'block';
+          positionToolbarAndPopover();
+          var iconIn = document.getElementById('hpPopoverIconInput');
+          if (iconIn) {
+            iconIn.addEventListener('input', function () {
+              emitFieldUpdate(iconPath, iconIn.value.trim());
+            });
+          }
+          popover.querySelectorAll('[data-hp-pick-icon]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var picked = b.getAttribute('data-hp-pick-icon');
+              if (iconIn) iconIn.value = picked;
+              emitFieldUpdate(iconPath, picked);
+              openPopover('icon');
+            });
+          });
+          return;
+        }
+
+        if (mode === 'placeholder' && selectedState.placeholderEl) {
+          var phPath = selectedState.placeholderEl.getAttribute('data-hp-placeholder');
+          var phVal = getCurrentValue(phPath, selectedState.placeholderEl, 'placeholder');
+          popover.innerHTML =
+            '<div class="hp-mono" style="' + labelStyle + '">Input Placeholder · ' + escapeHtml(formatFieldLabel(phPath)) + '</div>' +
+            '<input id="hpPopoverPhInput" type="text" value="' + escapeHtml(phVal) + '" style="' + inputStyle + '">' +
+            '<div style="display:flex;justify-content:flex-end;margin-top:8px;">' +
+              '<button type="button" data-hp-pop-close="1" style="' + primaryBtnStyle + '">Done</button>' +
+            '</div>';
+          popover.style.display = 'block';
+          positionToolbarAndPopover();
+          var phIn = document.getElementById('hpPopoverPhInput');
+          if (phIn) {
+            phIn.focus();
+            phIn.addEventListener('input', function () {
+              emitFieldUpdate(phPath, phIn.value);
+            });
+          }
+          return;
+        }
+
+        if (mode === 'auto-card') {
+          popover.innerHTML =
+            '<div class="hp-mono" style="' + labelStyle + '">Auto Catalog Product Card</div>' +
+            '<p style="font-size:11px;color:#d1d5db;line-height:1.45;margin:0 0 10px 0;">This carousel is currently pulling live featured products from your catalog. Switch to Custom Cards to edit card titles, prices, links, and images directly here.</p>' +
+            '<div style="display:flex;justify-content:space-between;gap:6px;">' +
+              '<button type="button" id="hpSwitchCustomCardsBtn" style="' + primaryBtnStyle + '">Switch to Custom Cards</button>' +
+              '<button type="button" data-hp-pop-close="1" style="' + secBtnStyle + '">Close</button>' +
+            '</div>';
+          popover.style.display = 'block';
+          positionToolbarAndPopover();
+          var swBtn = document.getElementById('hpSwitchCustomCardsBtn');
+          if (swBtn) {
+            swBtn.addEventListener('click', function () {
+              emitFieldUpdate('carousel.source_mode', 'custom');
+              if (autoCardsContainer && customCardsContainer) {
+                autoCardsContainer.classList.add('hidden');
+                autoCardsContainer.classList.remove('contents');
+                customCardsContainer.classList.remove('hidden');
+                customCardsContainer.classList.add('contents');
+              }
+              clearSelection();
+            });
+          }
+        }
+      }
+
+      hiddenUploadInput.addEventListener('change', function () {
+        var file = hiddenUploadInput.files && hiddenUploadInput.files[0];
+        var path = hiddenUploadInput.getAttribute('data-target-path');
+        if (!file || !path) return;
+        var localBlobUrl = URL.createObjectURL(file);
+        document.querySelectorAll('[data-hp-src="' + path + '"]').forEach(function (el) {
+          el.setAttribute('src', localBlobUrl);
+        });
+        var thumb = document.getElementById('hpPopoverImgThumb');
+        if (thumb) thumb.src = localBlobUrl;
+        var upBtn = document.getElementById('hpPopoverUploadBtn');
+        if (upBtn) upBtn.textContent = 'Uploading...';
+        sendToParent({
+          type: 'luckjary_preview_upload_image',
+          path: path,
+          imageKey: deriveImageKey(path),
+          file: file
+        });
+        hiddenUploadInput.value = '';
+      });
+
+      toolbar.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+      });
+
+      toolbar.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-hp-tb]');
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var act = btn.getAttribute('data-hp-tb');
+        if (act === 'close') {
+          clearSelection();
+        } else if (act === 'prev-slide') {
+          goToHeroSlide(heroIndex - 1);
+          clearSelection();
+        } else if (act === 'next-slide') {
+          goToHeroSlide(heroIndex + 1);
+          clearSelection();
+        } else if (act === 'link' || act === 'image' || act === 'icon' || act === 'placeholder') {
+          if (activePopoverMode === act) {
+            activePopoverMode = null;
+            popover.style.display = 'none';
+            renderToolbar();
+          } else {
+            openPopover(act);
+          }
+        }
+      });
+
+      popover.addEventListener('click', function (e) {
+        if (e.target.closest('[data-hp-pop-close]')) {
+          e.preventDefault();
+          activePopoverMode = null;
+          popover.style.display = 'none';
+          renderToolbar();
+        }
+      });
+
+      function placeCaretAtPoint(el, clientX, clientY) {
+        try {
+          if (document.caretRangeFromPoint) {
+            var r = document.caretRangeFromPoint(clientX, clientY);
+            if (r && el.contains(r.startContainer)) {
+              var sel = window.getSelection();
+              sel.removeAllRanges();
+              sel.addRange(r);
+              return;
+            }
+          }
+        } catch (err) {}
+      }
+
+      document.addEventListener('click', function (e) {
+        if (!previewEditMode) return;
+        if (toolbar.contains(e.target) || popover.contains(e.target)) return;
+
+        // Allow slider & carousel navigation arrows/dots to function normally
+        if (e.target.closest('#hero-prev-desktop, #hero-next-desktop, #hero-prev-mobile, #hero-next-mobile, .hero-dot-btn, #prev-slide, #next-slide')) {
+          return;
+        }
+
+        // If user clicked inside already-active contenteditable text, let cursor move naturally
+        if (selectedState && selectedState.fieldEl && selectedState.fieldEl.isContentEditable && selectedState.fieldEl.contains(e.target)) {
+          e.preventDefault();
+          return;
+        }
+
+        var fieldEl = e.target.closest('[data-hp-field]');
+        var placeholderEl = e.target.closest('[data-hp-placeholder]');
+        var directSrcEl = e.target.closest('[data-hp-src]');
+        var hrefEl = e.target.closest('[data-hp-href]');
+        var autoCardEl = e.target.closest('[data-carousel-auto-card]');
+        var heroSlideEl = e.target.closest('.hero-slide');
+        var sectionEl = e.target.closest('[data-hp-section]');
+
+        // Prevent any link navigation or header drawer triggers while in Visual Edit mode
+        if (e.target.closest('a, button, form')) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+
+        if (autoCardEl) {
+          clearSelection();
+          selectedState = {
+            targetEl: autoCardEl,
+            sectionKey: 'carousel',
+            slideRawIndex: null,
+            label: 'Carousel · Catalog Product'
+          };
+          autoCardEl.classList.add('hp-el-selected');
+          renderToolbar();
+          openPopover('auto-card');
+          sendToParent({ type: 'luckjary_preview_select', path: 'carousel.source_mode', sectionKey: 'carousel', slideRawIndex: null });
+          return;
+        }
+
+        if (fieldEl) {
+          var path = fieldEl.getAttribute('data-hp-field');
+          var isIcon = fieldEl.getAttribute('data-hp-icon') === 'true' || fieldEl.classList.contains('material-symbols-outlined');
+          var cardWrap = fieldEl.closest('a[data-hp-href], .hero-slide, [data-hp-section="carousel"], [data-hp-section="bento"], [data-hp-section="wrapped"], [data-hp-section="price_and_personalised"], [data-hp-section="vault_atelier"]');
+          var assocSrc = null;
+          if (heroSlideEl) {
+            assocSrc = heroSlideEl.querySelector('[data-hp-src]');
+          } else if (hrefEl) {
+            assocSrc = hrefEl.querySelector('[data-hp-src]');
+          } else if (cardWrap && cardWrap.getAttribute('data-hp-section') === 'carousel') {
+            assocSrc = cardWrap.querySelector('[data-hp-src="carousel.bg_image_url"]');
+          }
+
+          clearSelection();
+          selectedState = {
+            targetEl: fieldEl,
+            fieldEl: isIcon ? null : fieldEl,
+            iconEl: isIcon ? fieldEl : null,
+            srcEl: assocSrc,
+            hrefEl: hrefEl,
+            sectionKey: getSectionKeyFromPath(path),
+            slideRawIndex: getSlideRawIndexFromPath(path),
+            label: formatFieldLabel(path)
+          };
+          fieldEl.classList.add('hp-el-selected');
+          sendToParent({
+            type: 'luckjary_preview_select',
+            path: path,
+            sectionKey: selectedState.sectionKey,
+            slideRawIndex: selectedState.slideRawIndex
+          });
+
+          if (isIcon) {
+            renderToolbar();
+            openPopover('icon');
+          } else {
+            fieldEl.setAttribute('contenteditable', 'true');
+            fieldEl.setAttribute('spellcheck', 'false');
+            fieldEl.focus();
+            placeCaretAtPoint(fieldEl, e.clientX, e.clientY);
+            renderToolbar();
+          }
+          return;
+        }
+
+        if (placeholderEl) {
+          var phPath = placeholderEl.getAttribute('data-hp-placeholder');
+          clearSelection();
+          selectedState = {
+            targetEl: placeholderEl,
+            placeholderEl: placeholderEl,
+            sectionKey: getSectionKeyFromPath(phPath),
+            slideRawIndex: null,
+            label: formatFieldLabel(phPath)
+          };
+          placeholderEl.classList.add('hp-el-selected');
+          renderToolbar();
+          openPopover('placeholder');
+          sendToParent({
+            type: 'luckjary_preview_select',
+            path: phPath,
+            sectionKey: selectedState.sectionKey,
+            slideRawIndex: null
+          });
+          return;
+        }
+
+        var fallbackSrc = directSrcEl || (hrefEl && hrefEl.querySelector('[data-hp-src]')) || (heroSlideEl && heroSlideEl.querySelector('[data-hp-src]')) || (sectionEl && sectionEl.getAttribute('data-hp-section') === 'carousel' ? sectionEl.querySelector('[data-hp-src="carousel.bg_image_url"]') : null);
+        if (fallbackSrc || hrefEl) {
+          var primaryPath = (fallbackSrc && fallbackSrc.getAttribute('data-hp-src')) || (hrefEl && hrefEl.getAttribute('data-hp-href'));
+          var targetBox = directSrcEl || hrefEl || heroSlideEl || fallbackSrc;
+          clearSelection();
+          selectedState = {
+            targetEl: targetBox,
+            srcEl: fallbackSrc,
+            hrefEl: hrefEl,
+            sectionKey: getSectionKeyFromPath(primaryPath),
+            slideRawIndex: getSlideRawIndexFromPath(primaryPath),
+            label: formatFieldLabel(primaryPath)
+          };
+          targetBox.classList.add('hp-el-selected');
+          renderToolbar();
+          openPopover(fallbackSrc ? 'image' : 'link');
+          sendToParent({
+            type: 'luckjary_preview_select',
+            path: primaryPath,
+            sectionKey: selectedState.sectionKey,
+            slideRawIndex: selectedState.slideRawIndex
+          });
+          return;
+        }
+
+        clearSelection();
+      }, true);
+
+      document.addEventListener('submit', function (e) {
+        if (previewEditMode) e.preventDefault();
+      }, true);
+
+      document.addEventListener('input', function (e) {
+        if (!previewEditMode) return;
+        var el = e.target;
+        if (el && el.hasAttribute && el.hasAttribute('data-hp-field') && el.isContentEditable) {
+          var path = el.getAttribute('data-hp-field');
+          emitFieldUpdate(path, el.textContent, el);
+          positionToolbarAndPopover();
+        }
+      });
+
+      document.addEventListener('paste', function (e) {
+        if (!previewEditMode) return;
+        var el = e.target;
+        if (el && el.hasAttribute && el.hasAttribute('data-hp-field') && el.isContentEditable) {
+          e.preventDefault();
+          var text = (e.clipboardData || window.clipboardData).getData('text/plain');
+          if (document.queryCommandSupported && document.queryCommandSupported('insertText')) {
+            document.execCommand('insertText', false, text);
+          } else {
+            el.textContent = text;
+            emitFieldUpdate(el.getAttribute('data-hp-field'), el.textContent, el);
+          }
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (!previewEditMode) return;
+        if (e.key === 'Escape') {
+          if (popover.style.display !== 'none') {
+            activePopoverMode = null;
+            popover.style.display = 'none';
+            renderToolbar();
+          } else {
+            clearSelection();
+          }
+          return;
+        }
+        var el = document.activeElement;
+        if (e.key === 'Enter' && el && el.hasAttribute && el.hasAttribute('data-hp-field') && el.isContentEditable) {
+          if (el.tagName !== 'P') {
+            e.preventDefault();
+            clearSelection();
+          }
+        }
+      });
+
+      window.addEventListener('scroll', positionToolbarAndPopover, true);
+      window.addEventListener('resize', positionToolbarAndPopover);
+      onPreviewContentUpdated = function () {
+        if (selectedState && selectedState.targetEl && !document.body.contains(selectedState.targetEl)) {
+          clearSelection();
+        } else {
+          positionToolbarAndPopover();
+        }
+      };
+
+      window.addEventListener('message', function (event) {
+        if (event.origin !== window.location.origin || !event.data) return;
+        if (event.data.type === 'luckjary_set_edit_mode') {
+          previewEditMode = !!event.data.enabled;
+          window.__hpPreviewEditActive = previewEditMode;
+          document.documentElement.classList.toggle('hp-edit-mode', previewEditMode);
+          if (!previewEditMode) {
+            clearSelection();
+            startHeroAutoplay();
+          } else {
+            stopHeroAutoplay();
+          }
+        }
+        if (event.data.type === 'luckjary_preview_upload_done' && event.data.path) {
+          var p = event.data.path;
+          var url = event.data.imageUrl || '';
+          if (url) {
+            if (latestPreviewContent) setLocalPath(latestPreviewContent, p, url);
+            document.querySelectorAll('[data-hp-src="' + p + '"]').forEach(function (el) {
+              el.setAttribute('src', url);
+            });
+          }
+          var imgIn = document.getElementById('hpPopoverImgInput');
+          var thumb = document.getElementById('hpPopoverImgThumb');
+          var upBtn = document.getElementById('hpPopoverUploadBtn');
+          if (imgIn && url) imgIn.value = url;
+          if (thumb && url) thumb.src = url;
+          if (upBtn) upBtn.textContent = '+ Upload Image';
+        }
+      });
+    })();
+    {% endif %}
   })();
 </script>
 {% endblock %}

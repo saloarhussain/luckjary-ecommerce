@@ -198,6 +198,29 @@ class HeroSliderTests(TestCase):
         self.assertContains(resp, 'addHeroSlide()')
         self.assertContains(resp, 'previewHeroSlide(')
         self.assertContains(resp, 'hero.autoplay_interval')
+        self.assertContains(resp, 'toggleHpVisualEditMode()')
+        self.assertContains(resp, 'luckjary_preview_field_update')
+
+    def test_builder_preview_renders_direct_inline_editor_and_raw_slide_indices(self):
+        theme = StorefrontThemeSettings.get_solo()
+        hc = theme.get_homepage_content()
+        hc['hero']['slides'][1]['enabled'] = False
+        theme.design_tokens_json = {'homepage_content': hc}
+        theme.save()
+
+        preview_resp = self.client.get(reverse('core:home') + '?builder_preview=1')
+        self.assertEqual(preview_resp.status_code, 200)
+        self.assertContains(preview_resp, 'initPreviewCanvasEditor')
+        self.assertContains(preview_resp, 'data-hp-field="hero.slides.0.title"')
+        self.assertContains(preview_resp, 'data-hp-field="hero.slides.2.title"')
+        self.assertContains(preview_resp, 'data-hp-src="hero.slides.2.image_url"')
+        self.assertContains(preview_resp, 'data-hp-href="hero.slides.2.cta_url"')
+        self.assertContains(preview_resp, 'data-hp-icon="true"')
+        self.assertContains(preview_resp, 'id="carousel-custom-cards"')
+
+        live_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(live_resp.status_code, 200)
+        self.assertNotContains(live_resp, 'initPreviewCanvasEditor')
 
 
 class ClientInquiryAdminTests(TestCase):
