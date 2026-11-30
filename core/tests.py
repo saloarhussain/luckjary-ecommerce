@@ -399,13 +399,52 @@ class HomepageLayoutResizeTests(TestCase):
         self.assertEqual(home_resp.status_code, 200)
         self.assertContains(home_resp, 'id="homepageLayoutData"')
         self.assertContains(home_resp, 'applyHomepageLayout')
+        self.assertContains(home_resp, 'data-hp-card="bento.left"')
+        self.assertContains(home_resp, 'data-hp-split-grid="bento"')
 
         preview_resp = self.client.get(reverse('core:home') + '?builder_preview=1')
         self.assertEqual(preview_resp.status_code, 200)
         self.assertContains(preview_resp, 'hp-section-bar')
         self.assertContains(preview_resp, 'hp-resize-handle')
+        self.assertContains(preview_resp, 'hp-card-bar')
+        self.assertContains(preview_resp, 'hp-card-resize-w')
+        self.assertContains(preview_resp, 'hp-card-resize-h')
         self.assertContains(preview_resp, 'luckjary_preview_undo')
         self.assertContains(preview_resp, 'luckjary_preview_redo')
+
+    def test_card_styles_resize_persistence_and_clamping(self):
+        self.client.force_login(self.superuser)
+        payload = {
+            'homepage_content': {
+                'layout': {
+                    'card_styles': {
+                        'bento.left': {'split_pct': 88, 'height': 1200, 'pad': 90, 'radius': 80},
+                        'bento.top_right': {'width_pct': 10, 'height': 260, 'pad': 16, 'radius': 8},
+                        'price_and_personalised.personalised': {'col_span': 1, 'height': 320},
+                        'bad key!': {'width_pct': 50},
+                    }
+                }
+            }
+        }
+        resp = self.client.post(
+            reverse('admin_theme_customize'),
+            data=json.dumps(payload),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        cs = resp.json()['settings']['homepage_content']['layout']['card_styles']
+        self.assertNotIn('bad key!', cs)
+        self.assertEqual(cs['bento.left']['split_pct'], 75)
+        self.assertEqual(cs['bento.left']['height'], 900)
+        self.assertEqual(cs['bento.left']['pad'], 64)
+        self.assertEqual(cs['bento.left']['radius'], 48)
+        self.assertEqual(cs['bento.top_right']['width_pct'], 25)
+        self.assertEqual(cs['bento.top_right']['height'], 260)
+        self.assertEqual(cs['price_and_personalised.personalised']['col_span'], 2)
+
+        home_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertContains(home_resp, 'bento.top_right')
 
         editor_resp = self.client.get(reverse('admin_homepage_editor'))
         self.assertEqual(editor_resp.status_code, 200)

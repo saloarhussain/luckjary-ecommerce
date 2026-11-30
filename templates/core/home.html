@@ -263,7 +263,7 @@
               </h2>
               {% endif %}
               {% if is_builder_preview or slide.offer_badge or slide.offer_highlight or slide.offer_subtitle %}
-              <div class="border border-champagne rounded-md px-gutter-lg py-gutter-md bg-dark-surface-container-lowest/85 flex flex-col gap-gutter-xs w-full max-w-xs {% if not slide.offer_badge and not slide.offer_highlight and not slide.offer_subtitle %}hidden{% endif %}">
+              <div data-hp-card="hero.offer_box" class="hero-offer-box border border-champagne rounded-md px-gutter-lg py-gutter-md bg-dark-surface-container-lowest/85 flex flex-col gap-gutter-xs w-full max-w-xs {% if not slide.offer_badge and not slide.offer_highlight and not slide.offer_subtitle %}hidden{% endif %}">
                 {% if is_builder_preview or slide.offer_badge %}
                 <span data-design-text-token="label-sm" data-hp-field="hero.slides.{{ raw_idx }}.offer_badge" class="font-label text-label-sm uppercase bg-cream-soft text-burgundy-deep px-2.5 py-0.5 rounded-sm w-fit {% if not slide.offer_badge %}hidden{% endif %}">{{ slide.offer_badge }}</span>
                 {% endif %}
@@ -358,9 +358,9 @@
            class="absolute inset-0 w-full h-full object-cover">
       <div class="absolute inset-0 bg-gradient-to-r from-dark-surface-container-lowest/95 via-dark-surface-container-lowest/75 to-dark-surface-container-lowest/45" aria-hidden="true"></div>
 
-      <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-end">
+      <div data-hp-split-grid="carousel" class="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-end">
         <!-- Left Editorial Copy -->
-        <div class="lg:col-span-6 min-h-[160px] lg:min-h-[340px] flex flex-col justify-end p-gutter-md sm:p-gutter-lg md:p-gutter-xl">
+        <div data-hp-card="carousel.promo" class="lg:col-span-6 min-h-[160px] lg:min-h-[340px] flex flex-col justify-end p-gutter-md sm:p-gutter-lg md:p-gutter-xl">
           <div class="flex items-end justify-between gap-gutter-md text-dark-on-surface">
             <div class="flex flex-col gap-gutter-xs">
               <span data-design-text-token="label-sm" data-hp-field="carousel.eyebrow" class="font-label text-label-sm uppercase text-champagne">{{ homepage_content.carousel.eyebrow }}</span>
@@ -375,7 +375,7 @@
         </div>
 
         <!-- Right Overlaid White Product Carousel -->
-        <div class="lg:col-span-6 p-gutter-md sm:p-gutter-lg flex flex-col justify-between gap-gutter-md sm:gap-gutter-lg">
+        <div data-hp-card="carousel.track" class="lg:col-span-6 p-gutter-md sm:p-gutter-lg flex flex-col justify-between gap-gutter-md sm:gap-gutter-lg">
           <div id="carousel-track" class="-mx-gutter-md px-gutter-md sm:mx-0 sm:px-0 flex sm:grid sm:grid-cols-3 gap-gutter-sm sm:gap-gutter-md items-stretch overflow-x-auto sm:overflow-visible snap-x snap-mandatory scroll-pl-gutter-md sm:scroll-pl-0 no-scrollbar">
             {% if is_builder_preview %}
               {% if featured_products %}
@@ -405,7 +405,7 @@
               {% endif %}
               <div id="carousel-custom-cards" class="{% if homepage_content.carousel.source_mode != 'custom' and featured_products %}hidden{% else %}contents{% endif %}">
                 {% for card in homepage_content.carousel.cards %}
-                <a href="{{ card.link_url }}" data-hp-href="carousel.cards.{{ forloop.counter0 }}.link_url" class="carousel-card w-52 shrink-0 snap-start sm:w-auto sm:shrink h-full bg-white-pure rounded-sm border border-light-outline-variant p-gutter-sm flex flex-col justify-between gap-gutter-sm hover:border-light-primary transition-colors duration-state-change">
+                <a href="{{ card.link_url }}" data-hp-card="carousel.cards.{{ forloop.counter0 }}" data-hp-href="carousel.cards.{{ forloop.counter0 }}.link_url" class="carousel-card w-52 shrink-0 snap-start sm:w-auto sm:shrink h-full bg-white-pure rounded-sm border border-light-outline-variant p-gutter-sm flex flex-col justify-between gap-gutter-sm hover:border-light-primary transition-colors duration-state-change">
                   <div class="aspect-square bg-light-surface-container-low rounded-sm overflow-hidden">
                     <img src="{{ card.image_url }}"
                          data-hp-src="carousel.cards.{{ forloop.counter0 }}.image_url"
@@ -446,7 +446,7 @@
               {% endfor %}
             {% else %}
               {% for card in homepage_content.carousel.cards %}
-              <a href="{{ card.link_url }}" data-hp-href="carousel.cards.{{ forloop.counter0 }}.link_url" class="carousel-card w-52 shrink-0 snap-start sm:w-auto sm:shrink h-full bg-white-pure rounded-sm border border-light-outline-variant p-gutter-sm flex flex-col justify-between gap-gutter-sm hover:border-light-primary transition-colors duration-state-change">
+              <a href="{{ card.link_url }}" data-hp-card="carousel.cards.{{ forloop.counter0 }}" data-hp-href="carousel.cards.{{ forloop.counter0 }}.link_url" class="carousel-card w-52 shrink-0 snap-start sm:w-auto sm:shrink h-full bg-white-pure rounded-sm border border-light-outline-variant p-gutter-sm flex flex-col justify-between gap-gutter-sm hover:border-light-primary transition-colors duration-state-change">
                 <div class="aspect-square bg-light-surface-container-low rounded-sm overflow-hidden">
                   <img src="{{ card.image_url }}"
                        data-hp-src="carousel.cards.{{ forloop.counter0 }}.image_url"
@@ -489,9 +489,9 @@
   <!-- 3. Bento 3-Card Editorial Showcase Grid (Full-Bleed Image Overlays) -->
   {% if is_builder_preview or homepage_content.bento.enabled %}
   <section id="bento-grid" data-hp-section="bento" class="w-full px-3 sm:px-6 lg:px-10 {% if not homepage_content.bento.enabled %}hidden{% endif %}">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+    <div data-hp-split-grid="bento" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
       <!-- Tall Left Portrait Card -->
-      <a href="{{ homepage_content.bento.left.link_url }}" data-hp-href="bento.left.link_url" class="lg:col-span-6 group relative rounded-md overflow-hidden border border-dark-outline-variant bg-dark-surface min-h-[480px] flex flex-col justify-between">
+      <a href="{{ homepage_content.bento.left.link_url }}" data-hp-card="bento.left" data-hp-href="bento.left.link_url" class="lg:col-span-6 group relative rounded-md overflow-hidden border border-dark-outline-variant bg-dark-surface min-h-[480px] flex flex-col justify-between">
         <img src="{{ homepage_content.bento.left.image_url }}"
              data-hp-src="bento.left.image_url"
              onerror="this.onerror=null; this.src='{{ spotlight_bento.left.image_url }}';"
@@ -514,7 +514,7 @@
       <!-- Right Stacked 2 Cards -->
       <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
         <!-- Top Right Card -->
-        <a href="{{ homepage_content.bento.top_right.link_url }}" data-hp-href="bento.top_right.link_url" class="group relative flex-1 rounded-md overflow-hidden border border-dark-outline-variant bg-dark-surface-container-lowest text-dark-on-surface min-h-[230px] flex items-center">
+        <a href="{{ homepage_content.bento.top_right.link_url }}" data-hp-card="bento.top_right" data-hp-href="bento.top_right.link_url" class="group relative flex-1 rounded-md overflow-hidden border border-dark-outline-variant bg-dark-surface-container-lowest text-dark-on-surface min-h-[230px] flex items-center">
           <img src="{{ homepage_content.bento.top_right.image_url }}"
                data-hp-src="bento.top_right.image_url"
                onerror="this.onerror=null; this.src='{{ spotlight_bento.top_right.image_url }}';"
@@ -533,7 +533,7 @@
         </a>
 
         <!-- Bottom Right Card -->
-        <a href="{{ homepage_content.bento.bottom_right.link_url }}" data-hp-href="bento.bottom_right.link_url" class="group relative flex-1 rounded-md overflow-hidden border border-dark-outline-variant bg-dark-surface-container-lowest text-dark-on-surface min-h-[230px] flex items-center">
+        <a href="{{ homepage_content.bento.bottom_right.link_url }}" data-hp-card="bento.bottom_right" data-hp-href="bento.bottom_right.link_url" class="group relative flex-1 rounded-md overflow-hidden border border-dark-outline-variant bg-dark-surface-container-lowest text-dark-on-surface min-h-[230px] flex items-center">
           <img src="{{ homepage_content.bento.bottom_right.image_url }}"
                data-hp-src="bento.bottom_right.image_url"
                onerror="this.onerror=null; this.src='{{ spotlight_bento.bottom_right.image_url }}';"
@@ -555,7 +555,7 @@
   {% if is_builder_preview or homepage_content.wrapped.enabled %}
   <section id="wrapped" data-hp-section="wrapped" class="w-full px-3 sm:px-6 lg:px-10 flex flex-col gap-gutter-lg {% if not homepage_content.wrapped.enabled %}hidden{% endif %}">
     <div class="bg-cream border border-light-outline-variant rounded-md p-gutter-xl grid grid-cols-1 lg:grid-cols-12 items-center gap-gutter-lg">
-      <div class="lg:col-span-2 flex flex-col items-center text-center gap-gutter-sm">
+      <div data-hp-card="wrapped.header" class="lg:col-span-2 flex flex-col items-center text-center gap-gutter-sm">
         <span class="w-14 h-14 rounded-full bg-white-pure text-light-primary border border-light-outline-variant inline-flex items-center justify-center">
           <span class="material-symbols-outlined text-headline-md" data-hp-field="wrapped.icon" data-hp-icon="true" aria-hidden="true">{{ homepage_content.wrapped.icon }}</span>
         </span>
@@ -564,7 +564,7 @@
 
       <div class="lg:col-span-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-gutter-md">
         {% for tile in homepage_content.wrapped.items %}
-        <a href="{{ tile.link_url }}" data-hp-href="wrapped.items.{{ forloop.counter0 }}.link_url" class="flex flex-col items-center gap-gutter-xs group">
+        <a href="{{ tile.link_url }}" data-hp-card="wrapped.items.{{ forloop.counter0 }}" data-hp-href="wrapped.items.{{ forloop.counter0 }}.link_url" class="flex flex-col items-center gap-gutter-xs group">
           <img src="{{ tile.image_url }}"
                data-hp-src="wrapped.items.{{ forloop.counter0 }}.image_url"
                onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=600&q=80';"
@@ -583,7 +583,7 @@
   <section id="personalised-atelier" data-hp-section="price_and_personalised" class="w-full px-3 sm:px-6 lg:px-10 {% if not homepage_content.price_and_personalised.enabled %}hidden{% endif %}">
     <div class="grid grid-cols-2 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-stretch">
       {% for pcard in homepage_content.price_and_personalised.price_cards %}
-      <a href="{{ pcard.link_url }}" data-hp-href="price_and_personalised.price_cards.{{ forloop.counter0 }}.link_url" class="col-span-1 lg:col-span-3 group bg-white-pure border border-light-outline-variant rounded-md p-gutter-md lg:p-gutter-xl flex flex-col justify-between gap-gutter-md hover:border-champagne transition-colors duration-state-change">
+      <a href="{{ pcard.link_url }}" data-hp-card="price_and_personalised.price_cards.{{ forloop.counter0 }}" data-hp-href="price_and_personalised.price_cards.{{ forloop.counter0 }}.link_url" class="col-span-1 lg:col-span-3 group bg-white-pure border border-light-outline-variant rounded-md p-gutter-md lg:p-gutter-xl flex flex-col justify-between gap-gutter-md hover:border-champagne transition-colors duration-state-change">
         <div class="flex flex-col gap-gutter-sm">
           <span data-design-text-token="label-sm" data-hp-field="price_and_personalised.price_cards.{{ forloop.counter0 }}.eyebrow" class="font-label text-label-sm uppercase text-light-primary">{{ pcard.eyebrow }}</span>
           <h2 data-design-text-token="headline-md" data-hp-field="price_and_personalised.price_cards.{{ forloop.counter0 }}.title" class="font-headline text-headline-md text-light-on-surface tabular-nums">{{ pcard.title }}</h2>
@@ -597,7 +597,7 @@
 
       <!-- Personalized Jewellery Card (Image Overlay) -->
       {% if is_builder_preview or homepage_content.price_and_personalised.personalised.enabled %}
-      <a href="{{ homepage_content.price_and_personalised.personalised.link_url }}" data-hp-section="price_and_personalised.personalised" data-hp-href="price_and_personalised.personalised.link_url" class="col-span-2 lg:col-span-6 group relative rounded-md overflow-hidden border border-dark-outline-variant bg-dark-surface-container-lowest text-dark-on-surface min-h-[220px] flex items-center p-gutter-xl {% if not homepage_content.price_and_personalised.personalised.enabled %}hidden{% endif %}">
+      <a href="{{ homepage_content.price_and_personalised.personalised.link_url }}" data-hp-card="price_and_personalised.personalised" data-hp-section="price_and_personalised.personalised" data-hp-href="price_and_personalised.personalised.link_url" class="col-span-2 lg:col-span-6 group relative rounded-md overflow-hidden border border-dark-outline-variant bg-dark-surface-container-lowest text-dark-on-surface min-h-[220px] flex items-center p-gutter-xl {% if not homepage_content.price_and_personalised.personalised.enabled %}hidden{% endif %}">
         <img src="{{ homepage_content.price_and_personalised.personalised.image_url }}"
              data-hp-src="price_and_personalised.personalised.image_url"
              onerror="this.onerror=null; this.src='{{ personalised_section.image_url }}';"
@@ -624,7 +624,7 @@
   <section id="trust-guarantees" data-hp-section="trust_guarantees" class="w-full px-3 sm:px-6 lg:px-10 {% if not homepage_content.trust_guarantees.enabled %}hidden{% endif %}">
     <div class="bg-white-pure border border-light-outline-variant rounded-md overflow-hidden grid grid-cols-2 lg:grid-cols-4 lg:py-gutter-lg lg:px-gutter-xl lg:gap-gutter-lg">
       {% for badge in homepage_content.trust_guarantees.items %}
-      <div class="py-gutter-md px-gutter-sm lg:p-0 {% if forloop.counter == 1 %}border-r border-b{% elif forloop.counter == 2 %}border-b{% elif forloop.counter == 3 %}border-r{% endif %} border-light-outline-variant lg:border-0 flex flex-col lg:flex-row items-center justify-center text-center lg:text-left gap-gutter-xs lg:gap-gutter-sm">
+      <div data-hp-card="trust_guarantees.items.{{ forloop.counter0 }}" class="py-gutter-md px-gutter-sm lg:p-0 {% if forloop.counter == 1 %}border-r border-b{% elif forloop.counter == 2 %}border-b{% elif forloop.counter == 3 %}border-r{% endif %} border-light-outline-variant lg:border-0 flex flex-col lg:flex-row items-center justify-center text-center lg:text-left gap-gutter-xs lg:gap-gutter-sm">
         <span class="w-10 h-10 rounded-full bg-cream text-light-primary inline-flex items-center justify-center shrink-0">
           <span class="material-symbols-outlined text-title-md" data-hp-field="trust_guarantees.items.{{ forloop.counter0 }}.icon" data-hp-icon="true" aria-hidden="true">{{ badge.icon }}</span>
         </span>
@@ -638,8 +638,8 @@
   <!-- 5. LUCKJARY Vault Plan & Atelier Bento (Image Overlays) -->
   {% if is_builder_preview or homepage_content.vault_atelier.enabled %}
   <section id="vault-plan" data-hp-section="vault_atelier" class="w-full px-3 sm:px-6 lg:px-10 {% if not homepage_content.vault_atelier.enabled %}hidden{% endif %}">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
-      <a href="{{ homepage_content.vault_atelier.vault.link_url }}" data-hp-href="vault_atelier.vault.link_url" class="lg:col-span-6 group relative rounded-md overflow-hidden bg-dark-surface text-dark-on-surface border border-dark-outline-variant p-gutter-xl min-h-[360px] flex flex-col justify-end">
+    <div data-hp-split-grid="vault_atelier" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+      <a href="{{ homepage_content.vault_atelier.vault.link_url }}" data-hp-card="vault_atelier.vault" data-hp-href="vault_atelier.vault.link_url" class="lg:col-span-6 group relative rounded-md overflow-hidden bg-dark-surface text-dark-on-surface border border-dark-outline-variant p-gutter-xl min-h-[360px] flex flex-col justify-end">
         <img src="{{ homepage_content.vault_atelier.vault.image_url }}"
              data-hp-src="vault_atelier.vault.image_url"
              onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1598560917505-59a3ad559071?auto=format&fit=crop&w=1200&q=85';"
@@ -654,7 +654,7 @@
       </a>
 
       <div id="stores" class="lg:col-span-6 flex flex-col gap-gutter-lg">
-        <a href="{{ homepage_content.vault_atelier.top_right.link_url }}" data-hp-href="vault_atelier.top_right.link_url" class="group relative flex-1 rounded-md overflow-hidden bg-dark-surface text-dark-on-surface border border-dark-outline-variant p-gutter-lg md:p-gutter-xl min-h-[170px] flex items-center">
+        <a href="{{ homepage_content.vault_atelier.top_right.link_url }}" data-hp-card="vault_atelier.top_right" data-hp-href="vault_atelier.top_right.link_url" class="group relative flex-1 rounded-md overflow-hidden bg-dark-surface text-dark-on-surface border border-dark-outline-variant p-gutter-lg md:p-gutter-xl min-h-[170px] flex items-center">
           <img src="{{ homepage_content.vault_atelier.top_right.image_url }}"
                data-hp-src="vault_atelier.top_right.image_url"
                onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=1200&q=85';"
@@ -668,7 +668,7 @@
           </div>
         </a>
 
-        <a href="{{ homepage_content.vault_atelier.bottom_right.link_url }}" data-hp-href="vault_atelier.bottom_right.link_url" id="atelier" class="group relative flex-1 rounded-md overflow-hidden bg-dark-surface text-dark-on-surface border border-dark-outline-variant p-gutter-lg md:p-gutter-xl min-h-[170px] flex items-center">
+        <a href="{{ homepage_content.vault_atelier.bottom_right.link_url }}" data-hp-card="vault_atelier.bottom_right" data-hp-href="vault_atelier.bottom_right.link_url" id="atelier" class="group relative flex-1 rounded-md overflow-hidden bg-dark-surface text-dark-on-surface border border-dark-outline-variant p-gutter-lg md:p-gutter-xl min-h-[170px] flex items-center">
           <img src="{{ homepage_content.vault_atelier.bottom_right.image_url }}"
                data-hp-src="vault_atelier.bottom_right.image_url"
                onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=1200&q=85';"
@@ -689,9 +689,9 @@
   <!-- 6. Private Concierge & Bespoke Inquiry Form -->
   {% if is_builder_preview or homepage_content.concierge.enabled %}
   <section id="concierge-inquiry" data-hp-section="concierge" class="w-full px-3 sm:px-6 lg:px-10 {% if not homepage_content.concierge.enabled %}hidden{% endif %}">
-    <div class="rounded-md overflow-hidden border border-light-outline-variant bg-white-pure grid grid-cols-1 lg:grid-cols-12">
+    <div data-hp-split-grid="concierge" class="rounded-md overflow-hidden border border-light-outline-variant bg-white-pure grid grid-cols-1 lg:grid-cols-12">
       <!-- Left Burgundy Atelier Promise -->
-      <div class="lg:col-span-5 bg-dark-surface-container-lowest text-dark-on-surface p-gutter-lg sm:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+      <div data-hp-card="concierge.left" class="lg:col-span-5 bg-dark-surface-container-lowest text-dark-on-surface p-gutter-lg sm:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
         <div class="flex flex-col items-start gap-gutter-sm">
           <span data-design-text-token="label-md" data-hp-field="concierge.eyebrow" class="font-label text-label-md uppercase text-champagne">{{ homepage_content.concierge.eyebrow }}</span>
           <h2 data-design-text-token="headline-lg" data-hp-field="concierge.title" class="font-headline text-headline-md sm:text-headline-lg text-dark-on-surface text-balance">{{ homepage_content.concierge.title }}</h2>
@@ -715,7 +715,7 @@
       </div>
 
       <!-- Right Inline Concierge Inquiry Form -->
-      <div class="lg:col-span-7 p-gutter-lg sm:p-gutter-xl bg-white-pure flex flex-col justify-center">
+      <div data-hp-card="concierge.right" class="lg:col-span-7 p-gutter-lg sm:p-gutter-xl bg-white-pure flex flex-col justify-center">
         <div class="flex items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant mb-gutter-md">
           <h3 data-design-text-token="headline-sm" data-hp-field="concierge.form_heading" class="font-headline text-headline-sm text-light-on-surface">{{ homepage_content.concierge.form_heading }}</h3>
           <a href="{% url 'core:contact' %}" class="font-label text-label-sm uppercase text-light-primary hover:text-light-primary-container transition-colors">Full Concierge Page &rarr;</a>
@@ -1005,6 +1005,7 @@
 
       if (isBuilderPreview || slide.offer_badge || slide.offer_highlight || slide.offer_subtitle) {
         var box = document.createElement('div');
+        box.setAttribute('data-hp-card', 'hero.offer_box');
         var hasOfferBox = !!(slide.offer_badge || slide.offer_highlight || slide.offer_subtitle);
         box.className = 'hero-offer-box border border-champagne rounded-md px-gutter-lg py-gutter-md bg-dark-surface-container-lowest/85 flex flex-col gap-gutter-xs w-full max-w-xs' + (!hasOfferBox ? ' hidden' : '');
         if (isBuilderPreview || slide.offer_badge) {
@@ -1362,6 +1363,55 @@
         }
       });
 
+      var cardSplitMap = {
+        'bento.left': 'bento',
+        'vault_atelier.vault': 'vault_atelier',
+        'concierge.left': 'concierge',
+        'carousel.promo': 'carousel'
+      };
+      var cardStyles = (layout && layout.card_styles && typeof layout.card_styles === 'object') ? layout.card_styles : {};
+      Object.keys(cardStyles).forEach(function (cardKey) {
+        if (!/^[a-zA-Z0-9_.\-]+$/.test(cardKey)) return;
+        var cs = cardStyles[cardKey];
+        if (!cs || typeof cs !== 'object') return;
+        var cSel = '[data-hp-card="' + cardKey + '"]';
+
+        if (cardSplitMap[cardKey] && typeof cs.split_pct === 'number' && cs.split_pct >= 25 && cs.split_pct <= 75) {
+          var splitKey = cardSplitMap[cardKey];
+          var sp = Math.round(cs.split_pct);
+          rules.push('@media (min-width: 1024px) { [data-hp-split-grid="' + splitKey + '"] { grid-template-columns: ' + sp + '% minmax(0, 1fr) !important; } [data-hp-split-grid="' + splitKey + '"] > * { grid-column: auto !important; } }');
+        }
+        if (typeof cs.col_span === 'number' && cs.col_span >= 2 && cs.col_span <= 12) {
+          var span = Math.round(cs.col_span);
+          rules.push('@media (min-width: 1024px) { ' + cSel + ' { grid-column: span ' + span + ' / span ' + span + ' !important; } }');
+        }
+        if (typeof cs.width_pct === 'number' && cs.width_pct >= 25 && cs.width_pct <= 100 && cs.width_pct < 100) {
+          var wp = Math.round(cs.width_pct);
+          if (cardKey === 'hero.offer_box') {
+            rules.push(cSel + ' { width: ' + wp + '% !important; max-width: ' + wp + '% !important; }');
+          } else {
+            rules.push('@media (min-width: 640px) { ' + cSel + ' { width: ' + wp + '% !important; max-width: ' + wp + '% !important; flex: 0 0 auto !important; } }');
+          }
+        }
+        var decls = [];
+        if (typeof cs.height === 'number' && cs.height > 0) {
+          var ch = Math.max(80, Math.min(900, Math.round(cs.height)));
+          decls.push('height: ' + ch + 'px !important; min-height: ' + ch + 'px !important; flex: 0 0 auto !important;');
+          if (cardKey.indexOf('wrapped.items.') === 0) {
+            rules.push(cSel + ' > img { height: ' + ch + 'px !important; aspect-ratio: auto !important; object-fit: cover; }');
+          }
+        }
+        if (typeof cs.pad === 'number' && cs.pad >= 0) {
+          decls.push('padding: ' + Math.round(cs.pad) + 'px !important;');
+        }
+        if (typeof cs.radius === 'number' && cs.radius >= 0) {
+          decls.push('border-radius: ' + Math.round(cs.radius) + 'px !important;');
+        }
+        if (decls.length) {
+          rules.push(cSel + ' { ' + decls.join(' ') + ' }');
+        }
+      });
+
       styleTag.textContent = rules.join('\n');
       renderDesktopSlide();
 
@@ -1579,10 +1629,11 @@
         'html.hp-edit-mode [data-hp-icon]:hover, html.hp-edit-mode [data-hp-placeholder]:hover, html.hp-edit-mode [data-hp-src]:hover, html.hp-edit-mode [data-carousel-auto-card]:hover { outline: 1.5px dashed rgba(16,185,129,0.85) !important; outline-offset: 2px; cursor: pointer !important; }',
         'html.hp-edit-mode .hp-el-selected { outline: 2px solid #10b981 !important; outline-offset: 2px; box-shadow: 0 0 0 4px rgba(16,185,129,0.22) !important; border-radius: 3px; }',
         'html.hp-edit-mode [contenteditable="true"]:focus { outline: 2px solid #10b981 !important; outline-offset: 2px; min-width: 12px; min-height: 1em; }',
-        '#hp-canvas-toolbar, #hp-canvas-toolbar * , #hp-canvas-popover, #hp-canvas-popover *, #hp-section-bar, #hp-section-bar *, #hp-resize-handle, #hp-resize-handle * { font-family: "Plus Jakarta Sans", system-ui, sans-serif !important; box-sizing: border-box; text-decoration: none !important; }',
-        '#hp-canvas-toolbar .hp-mono, #hp-canvas-popover .hp-mono, #hp-section-bar .hp-mono, #hp-resize-handle .hp-mono { font-family: "JetBrains Mono", monospace !important; }',
+        '#hp-canvas-toolbar, #hp-canvas-toolbar * , #hp-canvas-popover, #hp-canvas-popover *, #hp-section-bar, #hp-section-bar *, #hp-resize-handle, #hp-resize-handle *, #hp-card-bar, #hp-card-bar *, #hp-card-resize-w, #hp-card-resize-w *, #hp-card-resize-h, #hp-card-resize-h * { font-family: "Plus Jakarta Sans", system-ui, sans-serif !important; box-sizing: border-box; text-decoration: none !important; }',
+        '#hp-canvas-toolbar .hp-mono, #hp-canvas-popover .hp-mono, #hp-section-bar .hp-mono, #hp-resize-handle .hp-mono, #hp-card-bar .hp-mono, #hp-card-resize-w .hp-mono, #hp-card-resize-h .hp-mono { font-family: "JetBrains Mono", monospace !important; }',
         '#hp-canvas-toolbar .material-symbols-outlined, #hp-canvas-popover .material-symbols-outlined { font-family: "Material Symbols Outlined" !important; }',
-        'html.hp-edit-mode #siloar-storefront > [data-hp-section]:hover { outline: 1px dashed rgba(16,185,129,0.38); outline-offset: -1px; }'
+        'html.hp-edit-mode #siloar-storefront > [data-hp-section]:hover { outline: 1px dashed rgba(16,185,129,0.38); outline-offset: -1px; }',
+        'html.hp-edit-mode [data-hp-card]:hover { outline: 1.5px dashed rgba(229,185,118,0.65); outline-offset: -2px; }'
       ].join('\n');
       document.head.appendChild(styleEl);
 
@@ -1605,6 +1656,24 @@
       resizeHandle.id = 'hp-resize-handle';
       resizeHandle.style.cssText = 'position:fixed;z-index:99996;display:none;align-items:center;gap:6px;padding:3px 10px;border-radius:9999px;background:#10b981;color:#07080a;font-size:10px;font-weight:700;cursor:ns-resize;box-shadow:0 4px 16px rgba(16,185,129,0.45);user-select:none;';
       document.body.appendChild(resizeHandle);
+
+      var cardBar = document.createElement('div');
+      cardBar.id = 'hp-card-bar';
+      cardBar.style.cssText = 'position:fixed;z-index:99997;display:none;align-items:center;gap:4px;padding:3px 6px;border-radius:7px;background:#0d0e10;border:1px solid rgba(229,185,118,0.65);box-shadow:0 6px 18px rgba(0,0,0,0.5);';
+      document.body.appendChild(cardBar);
+
+      var cardResizeW = document.createElement('div');
+      cardResizeW.id = 'hp-card-resize-w';
+      cardResizeW.title = 'Drag left/right to resize card width';
+      cardResizeW.style.cssText = 'position:fixed;z-index:99997;display:none;align-items:center;justify-content:center;width:16px;height:44px;border-radius:9999px;background:#10b981;color:#07080a;font-size:10px;font-weight:800;cursor:ew-resize;box-shadow:0 4px 14px rgba(16,185,129,0.45);user-select:none;';
+      cardResizeW.innerHTML = '<span class="hp-mono">↔</span>';
+      document.body.appendChild(cardResizeW);
+
+      var cardResizeH = document.createElement('div');
+      cardResizeH.id = 'hp-card-resize-h';
+      cardResizeH.title = 'Drag up/down to resize card height';
+      cardResizeH.style.cssText = 'position:fixed;z-index:99997;display:none;align-items:center;justify-content:center;padding:2px 9px;border-radius:9999px;background:#10b981;color:#07080a;font-size:10px;font-weight:700;cursor:ns-resize;box-shadow:0 4px 14px rgba(16,185,129,0.45);user-select:none;';
+      document.body.appendChild(cardResizeH);
 
       var CURATED_ICONS = [
         'verified', 'workspace_premium', 'diamond', 'redeem',
@@ -1796,6 +1865,94 @@
 
       var hoveredSectionKey = null;
       var resizingState = null;
+      var hoveredCardKey = null;
+      var cardResizingState = null;
+      var CARD_SPLIT_GRIDS = {
+        'bento.left': 'bento',
+        'vault_atelier.vault': 'vault_atelier',
+        'concierge.left': 'concierge',
+        'carousel.promo': 'carousel'
+      };
+
+      function getCardStyleObj(cardKey) {
+        var all = (currentLayoutState && currentLayoutState.card_styles) || {};
+        return Object.assign({}, all[cardKey] || {});
+      }
+
+      function saveCardStyle(cardKey, patch) {
+        var nextMap = Object.assign({}, (currentLayoutState && currentLayoutState.card_styles) || {});
+        var merged = Object.assign({}, nextMap[cardKey] || {}, patch);
+        Object.keys(merged).forEach(function (k) {
+          if (merged[k] === null || merged[k] === undefined || merged[k] === -1) {
+            delete merged[k];
+          }
+        });
+        if (merged.height === 0) delete merged.height;
+        if (Object.keys(merged).length === 0) {
+          delete nextMap[cardKey];
+        } else {
+          nextMap[cardKey] = merged;
+        }
+        emitFieldUpdate('layout.card_styles', nextMap);
+      }
+
+      function positionCardChrome() {
+        if (!previewEditMode || !hoveredCardKey) {
+          cardBar.style.display = 'none';
+          cardResizeW.style.display = 'none';
+          cardResizeH.style.display = 'none';
+          return;
+        }
+        var cardEl = document.querySelector('[data-hp-card="' + hoveredCardKey + '"]');
+        if (!cardEl || cardEl.classList.contains('hidden')) {
+          cardBar.style.display = 'none';
+          cardResizeW.style.display = 'none';
+          cardResizeH.style.display = 'none';
+          return;
+        }
+        var rect = cardEl.getBoundingClientRect();
+        if (rect.width < 20 || rect.height < 20 || rect.bottom < 0 || rect.top > window.innerHeight) {
+          cardBar.style.display = 'none';
+          cardResizeW.style.display = 'none';
+          cardResizeH.style.display = 'none';
+          return;
+        }
+        var cs = getCardStyleObj(hoveredCardKey);
+        var hasCustom = Object.keys(cs).length > 0;
+        var shortLabel = hoveredCardKey.split('.').slice(-2).join(' · ').replace(/_/g, ' ');
+        var wBadge = CARD_SPLIT_GRIDS[hoveredCardKey] && cs.split_pct
+          ? cs.split_pct + '% split'
+          : (hoveredCardKey.indexOf('price_and_personalised.') === 0 && cs.col_span
+            ? cs.col_span + '/12 cols'
+            : (cs.width_pct ? cs.width_pct + '%' : Math.round(rect.width) + 'px'));
+        var hBadge = cs.height > 0 ? cs.height + 'px' : Math.round(rect.height) + 'px';
+
+        cardBar.innerHTML =
+          '<span class="hp-mono" style="font-size:10px;color:#e5b976;font-weight:700;text-transform:uppercase;padding:0 3px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(shortLabel) + '</span>' +
+          '<span class="hp-mono" style="font-size:10px;color:#9ca3af;padding:0 3px;">' + escapeHtml(wBadge + ' × ' + hBadge) + '</span>' +
+          '<button type="button" data-hp-card-act="size" style="padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;border:none;background:#10b981;color:#07080a;cursor:pointer;white-space:nowrap;">⤢ Resize</button>' +
+          (hasCustom ? '<button type="button" data-hp-card-act="reset" title="Reset Card Size" style="padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600;border:1px solid #21242d;background:#171920;color:#e5e5e5;cursor:pointer;">↺</button>' : '');
+        cardBar.style.display = 'inline-flex';
+        var cbW = cardBar.offsetWidth || 210;
+        var cbLeft = Math.max(8, Math.min(rect.right - cbW - 6, window.innerWidth - cbW - 8));
+        var cbTop = Math.max(4, Math.min(rect.top + 6, window.innerHeight - 36));
+        cardBar.style.left = Math.round(cbLeft) + 'px';
+        cardBar.style.top = Math.round(cbTop) + 'px';
+
+        cardResizeW.style.display = 'inline-flex';
+        var crwLeft = Math.max(8, Math.min(rect.right - 8, window.innerWidth - 22));
+        var crwTop = Math.max(24, Math.min(rect.top + (rect.height - 44) / 2, window.innerHeight - 52));
+        cardResizeW.style.left = Math.round(crwLeft) + 'px';
+        cardResizeW.style.top = Math.round(crwTop) + 'px';
+
+        cardResizeH.innerHTML = '<span class="hp-mono">↕ ' + escapeHtml(hBadge) + '</span>';
+        cardResizeH.style.display = 'inline-flex';
+        var crhW = cardResizeH.offsetWidth || 74;
+        var crhLeft = Math.max(8, Math.min(rect.left + (rect.width - crhW) / 2, window.innerWidth - crhW - 8));
+        var crhTop = Math.max(24, Math.min(rect.bottom - 10, window.innerHeight - 28));
+        cardResizeH.style.left = Math.round(crhLeft) + 'px';
+        cardResizeH.style.top = Math.round(crhTop) + 'px';
+      }
 
       function getSectionOrderList() {
         var def = ['hero', 'carousel', 'bento', 'wrapped', 'price_and_personalised', 'trust_guarantees', 'vault_atelier', 'concierge'];
@@ -1872,13 +2029,36 @@
 
       document.addEventListener('mousemove', function (e) {
         if (!previewEditMode) return;
+        if (cardResizingState) {
+          var cardKey = cardResizingState.cardKey;
+          if (cardResizingState.axis === 'w') {
+            var dx = e.clientX - cardResizingState.startX;
+            var newW = cardResizingState.startWidth + dx;
+            if (cardResizingState.mode === 'split') {
+              var nextSplit = Math.max(25, Math.min(75, Math.round((newW / Math.max(200, cardResizingState.containerWidth)) * 100)));
+              saveCardStyle(cardKey, { split_pct: nextSplit });
+            } else if (cardResizingState.mode === 'col_span') {
+              var nextCols = Math.max(2, Math.min(12, Math.round((newW / Math.max(200, cardResizingState.containerWidth)) * 12)));
+              saveCardStyle(cardKey, { col_span: nextCols });
+            } else {
+              var nextPct = Math.max(25, Math.min(100, Math.round((newW / Math.max(120, cardResizingState.containerWidth)) * 100)));
+              saveCardStyle(cardKey, { width_pct: nextPct });
+            }
+          } else {
+            var nextCardH = Math.max(80, Math.min(900, Math.round(cardResizingState.startHeight + (e.clientY - cardResizingState.startY))));
+            saveCardStyle(cardKey, { height: nextCardH });
+          }
+          positionCardChrome();
+          positionSectionChrome();
+          return;
+        }
         if (resizingState) {
           var nextH = Math.max(120, Math.min(820, Math.round(resizingState.startHeight + (e.clientY - resizingState.startY))));
           emitFieldUpdate('layout.sections.' + resizingState.sectionKey + '.min_height', nextH);
           positionSectionChrome();
           return;
         }
-        if (sectionBar.contains(e.target) || resizeHandle.contains(e.target) || popover.contains(e.target) || toolbar.contains(e.target)) {
+        if (sectionBar.contains(e.target) || resizeHandle.contains(e.target) || cardBar.contains(e.target) || cardResizeW.contains(e.target) || cardResizeH.contains(e.target) || popover.contains(e.target) || toolbar.contains(e.target)) {
           return;
         }
         var secEl = e.target && e.target.closest ? e.target.closest('#siloar-storefront > [data-hp-section]') : null;
@@ -1887,6 +2067,56 @@
           hoveredSectionKey = nextKey;
           positionSectionChrome();
         }
+        var cardEl = e.target && e.target.closest ? e.target.closest('[data-hp-card]') : null;
+        var nextCardKey = cardEl ? cardEl.getAttribute('data-hp-card') : null;
+        if (nextCardKey !== hoveredCardKey) {
+          hoveredCardKey = nextCardKey;
+          positionCardChrome();
+        }
+      });
+
+      cardResizeW.addEventListener('mousedown', function (e) {
+        if (!previewEditMode || !hoveredCardKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var cardEl = document.querySelector('[data-hp-card="' + hoveredCardKey + '"]');
+        if (!cardEl) return;
+        var cRect = cardEl.getBoundingClientRect();
+        var splitKey = CARD_SPLIT_GRIDS[hoveredCardKey];
+        var mode = 'width_pct';
+        var containerEl = cardEl.parentElement;
+        if (splitKey) {
+          mode = 'split';
+          containerEl = document.querySelector('[data-hp-split-grid="' + splitKey + '"]') || cardEl.parentElement;
+        } else if (hoveredCardKey.indexOf('price_and_personalised.') === 0) {
+          mode = 'col_span';
+        }
+        var containerW = containerEl ? containerEl.getBoundingClientRect().width : window.innerWidth;
+        cardResizingState = {
+          cardKey: hoveredCardKey,
+          axis: 'w',
+          mode: mode,
+          startX: e.clientX,
+          startWidth: Math.round(cRect.width),
+          containerWidth: Math.round(containerW)
+        };
+        document.body.style.cursor = 'ew-resize';
+      });
+
+      cardResizeH.addEventListener('mousedown', function (e) {
+        if (!previewEditMode || !hoveredCardKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var cardEl = document.querySelector('[data-hp-card="' + hoveredCardKey + '"]');
+        var cs = getCardStyleObj(hoveredCardKey);
+        var startH = cs.height > 0 ? cs.height : (cardEl ? Math.round(cardEl.getBoundingClientRect().height) : 240);
+        cardResizingState = {
+          cardKey: hoveredCardKey,
+          axis: 'h',
+          startY: e.clientY,
+          startHeight: startH
+        };
+        document.body.style.cursor = 'ns-resize';
       });
 
       resizeHandle.addEventListener('mousedown', function (e) {
@@ -1901,9 +2131,41 @@
       });
 
       document.addEventListener('mouseup', function () {
+        if (cardResizingState) {
+          cardResizingState = null;
+          document.body.style.cursor = '';
+        }
         if (resizingState) {
           resizingState = null;
           document.body.style.cursor = '';
+        }
+      });
+
+      cardBar.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      cardBar.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-hp-card-act]');
+        if (!btn || !hoveredCardKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var act = btn.getAttribute('data-hp-card-act');
+        if (act === 'reset') {
+          var nextMap = Object.assign({}, (currentLayoutState && currentLayoutState.card_styles) || {});
+          delete nextMap[hoveredCardKey];
+          emitFieldUpdate('layout.card_styles', nextMap);
+          setTimeout(positionCardChrome, 30);
+        } else if (act === 'size') {
+          var cardEl = document.querySelector('[data-hp-card="' + hoveredCardKey + '"]');
+          clearSelection();
+          var secEl = cardEl && cardEl.closest ? cardEl.closest('#siloar-storefront > [data-hp-section]') : null;
+          selectedState = {
+            targetEl: cardEl || cardBar,
+            cardKey: hoveredCardKey,
+            sectionKey: secEl ? secEl.getAttribute('data-hp-section') : null,
+            slideRawIndex: null,
+            label: hoveredCardKey + ' · Card Size'
+          };
+          if (cardEl) cardEl.classList.add('hp-el-selected');
+          openPopover('card-size');
         }
       });
 
@@ -2287,6 +2549,142 @@
           if (flipChk) flipChk.addEventListener('change', function () {
             emitFieldUpdate('layout.sections.' + sk + '.flip_columns', !!flipChk.checked);
           });
+        } else if (mode === 'card-size' && selectedState.cardKey) {
+          var ck = selectedState.cardKey;
+          var cs = getCardStyleObj(ck);
+          var isSplitCard = !!CARD_SPLIT_GRIDS[ck];
+          var isColCard = ck.indexOf('price_and_personalised.') === 0;
+          var splitVal = typeof cs.split_pct === 'number' ? cs.split_pct : (ck === 'carousel.promo' ? 33 : (ck === 'concierge.left' ? 42 : 58));
+          var colVal = typeof cs.col_span === 'number' ? cs.col_span : (ck === 'price_and_personalised.personalised' ? 6 : 3);
+          var wpVal = typeof cs.width_pct === 'number' ? cs.width_pct : 100;
+          var chVal = typeof cs.height === 'number' ? cs.height : 0;
+          var padVal = typeof cs.pad === 'number' ? cs.pad : -1;
+          var radVal = typeof cs.radius === 'number' ? cs.radius : -1;
+
+          var html = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
+            '<span style="font-size:11px;font-weight:700;color:#ffffff;text-transform:uppercase;">Card Resize &amp; Box</span>' +
+            '<span class="hp-mono" style="font-size:10px;color:#e5b976;">' + escapeHtml(ck.split('.').slice(-2).join('.')) + '</span></div>';
+
+          if (isSplitCard) {
+            html += '<div style="margin-bottom:8px;">' +
+              '<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label style="' + labelStyle + 'margin:0;">Row Width Split (%)</label><span id="hpCsSplitLbl" class="hp-mono" style="font-size:10px;color:#10b981;">' + (cs.split_pct ? cs.split_pct + '%' : 'Default (' + splitVal + '%)') + '</span></div>' +
+              '<input id="hpCsSplitRange" type="range" min="25" max="75" step="1" value="' + splitVal + '" style="width:100%;accent-color:#10b981;">' +
+              '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:5px;">' +
+              [33, 50, 58, 67].map(function (p) {
+                var act = cs.split_pct === p;
+                return '<button type="button" data-hp-cs-split="' + p + '" class="hp-mono" style="padding:4px 0;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid ' + (act ? '#10b981' : '#21242d') + ';background:' + (act ? '#10b981' : '#171920') + ';color:' + (act ? '#07080a' : '#e5e5e5') + ';">' + p + '%</button>';
+              }).join('') +
+              '</div></div>';
+          } else if (isColCard) {
+            html += '<div style="margin-bottom:8px;">' +
+              '<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label style="' + labelStyle + 'margin:0;">Grid Span (of 12 cols)</label><span id="hpCsColLbl" class="hp-mono" style="font-size:10px;color:#10b981;">' + colVal + ' cols</span></div>' +
+              '<input id="hpCsColRange" type="range" min="2" max="12" step="1" value="' + colVal + '" style="width:100%;accent-color:#10b981;">' +
+              '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:5px;">' +
+              [3, 4, 6, 12].map(function (c) {
+                var act = cs.col_span === c;
+                return '<button type="button" data-hp-cs-col="' + c + '" class="hp-mono" style="padding:4px 0;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid ' + (act ? '#10b981' : '#21242d') + ';background:' + (act ? '#10b981' : '#171920') + ';color:' + (act ? '#07080a' : '#e5e5e5') + ';">' + c + ' col</button>';
+              }).join('') +
+              '</div></div>';
+          } else {
+            html += '<div style="margin-bottom:8px;">' +
+              '<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label style="' + labelStyle + 'margin:0;">Card Width (%)</label><span id="hpCsWidthLbl" class="hp-mono" style="font-size:10px;color:#10b981;">' + (wpVal < 100 ? wpVal + '%' : '100% (Full)') + '</span></div>' +
+              '<input id="hpCsWidthRange" type="range" min="25" max="100" step="1" value="' + wpVal + '" style="width:100%;accent-color:#10b981;">' +
+              '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:5px;">' +
+              [50, 75, 85, 100].map(function (w) {
+                var act = wpVal === w;
+                return '<button type="button" data-hp-cs-w="' + w + '" class="hp-mono" style="padding:4px 0;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid ' + (act ? '#10b981' : '#21242d') + ';background:' + (act ? '#10b981' : '#171920') + ';color:' + (act ? '#07080a' : '#e5e5e5') + ';">' + w + '%</button>';
+              }).join('') +
+              '</div></div>';
+          }
+
+          html += '<div style="margin-bottom:8px;">' +
+            '<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label style="' + labelStyle + 'margin:0;">Height (px)</label><span id="hpCsHLbl" class="hp-mono" style="font-size:10px;color:#10b981;">' + (chVal > 0 ? chVal + 'px' : 'Auto') + '</span></div>' +
+            '<input id="hpCsHRange" type="range" min="0" max="900" step="10" value="' + chVal + '" style="width:100%;accent-color:#10b981;"></div>';
+
+          html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">' +
+            '<div><div style="display:flex;justify-content:space-between;margin-bottom:2px;"><label style="' + labelStyle + 'margin:0;">Padding</label><span id="hpCsPadLbl" class="hp-mono" style="font-size:10px;color:#10b981;">' + (padVal >= 0 ? padVal + 'px' : 'Default') + '</span></div>' +
+            '<input id="hpCsPadRange" type="range" min="-1" max="64" step="2" value="' + padVal + '" style="width:100%;accent-color:#10b981;"></div>' +
+            '<div><div style="display:flex;justify-content:space-between;margin-bottom:2px;"><label style="' + labelStyle + 'margin:0;">Radius</label><span id="hpCsRadLbl" class="hp-mono" style="font-size:10px;color:#10b981;">' + (radVal >= 0 ? radVal + 'px' : 'Default') + '</span></div>' +
+            '<input id="hpCsRadRange" type="range" min="-1" max="48" step="2" value="' + radVal + '" style="width:100%;accent-color:#10b981;"></div></div>';
+
+          html += '<div style="display:flex;justify-content:space-between;gap:6px;">' +
+            '<button type="button" id="hpCsResetBtn" style="' + secBtnStyle + '">↺ Reset Card</button>' +
+            '<button type="button" data-hp-pop-close="1" style="' + primaryBtnStyle + '">Done</button></div>';
+
+          popover.innerHTML = html;
+          popover.style.display = 'block';
+          positionToolbarAndPopover();
+
+          var spR = document.getElementById('hpCsSplitRange');
+          if (spR) spR.addEventListener('input', function () {
+            var v = parseInt(spR.value, 10);
+            document.getElementById('hpCsSplitLbl').textContent = v + '%';
+            saveCardStyle(ck, { split_pct: v });
+            setTimeout(positionCardChrome, 20);
+          });
+          popover.querySelectorAll('[data-hp-cs-split]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              saveCardStyle(ck, { split_pct: parseInt(b.getAttribute('data-hp-cs-split'), 10) });
+              openPopover('card-size');
+              setTimeout(positionCardChrome, 20);
+            });
+          });
+          var colR = document.getElementById('hpCsColRange');
+          if (colR) colR.addEventListener('input', function () {
+            var v = parseInt(colR.value, 10);
+            document.getElementById('hpCsColLbl').textContent = v + ' cols';
+            saveCardStyle(ck, { col_span: v });
+            setTimeout(positionCardChrome, 20);
+          });
+          popover.querySelectorAll('[data-hp-cs-col]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              saveCardStyle(ck, { col_span: parseInt(b.getAttribute('data-hp-cs-col'), 10) });
+              openPopover('card-size');
+              setTimeout(positionCardChrome, 20);
+            });
+          });
+          var wR = document.getElementById('hpCsWidthRange');
+          if (wR) wR.addEventListener('input', function () {
+            var v = parseInt(wR.value, 10);
+            document.getElementById('hpCsWidthLbl').textContent = v < 100 ? v + '%' : '100% (Full)';
+            saveCardStyle(ck, { width_pct: v });
+            setTimeout(positionCardChrome, 20);
+          });
+          popover.querySelectorAll('[data-hp-cs-w]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              saveCardStyle(ck, { width_pct: parseInt(b.getAttribute('data-hp-cs-w'), 10) });
+              openPopover('card-size');
+              setTimeout(positionCardChrome, 20);
+            });
+          });
+          var hR = document.getElementById('hpCsHRange');
+          if (hR) hR.addEventListener('input', function () {
+            var v = parseInt(hR.value, 10);
+            document.getElementById('hpCsHLbl').textContent = v > 0 ? v + 'px' : 'Auto';
+            saveCardStyle(ck, { height: v });
+            setTimeout(function () { positionCardChrome(); positionSectionChrome(); }, 20);
+          });
+          var pR = document.getElementById('hpCsPadRange');
+          if (pR) pR.addEventListener('input', function () {
+            var v = parseInt(pR.value, 10);
+            document.getElementById('hpCsPadLbl').textContent = v >= 0 ? v + 'px' : 'Default';
+            saveCardStyle(ck, { pad: v });
+            setTimeout(positionCardChrome, 20);
+          });
+          var rR = document.getElementById('hpCsRadRange');
+          if (rR) rR.addEventListener('input', function () {
+            var v = parseInt(rR.value, 10);
+            document.getElementById('hpCsRadLbl').textContent = v >= 0 ? v + 'px' : 'Default';
+            saveCardStyle(ck, { radius: v });
+          });
+          var rstCardBtn = document.getElementById('hpCsResetBtn');
+          if (rstCardBtn) rstCardBtn.addEventListener('click', function () {
+            var nextMap = Object.assign({}, (currentLayoutState && currentLayoutState.card_styles) || {});
+            delete nextMap[ck];
+            emitFieldUpdate('layout.card_styles', nextMap);
+            openPopover('card-size');
+            setTimeout(function () { positionCardChrome(); positionSectionChrome(); }, 20);
+          });
         }
       }
 
@@ -2365,7 +2763,7 @@
 
       document.addEventListener('click', function (e) {
         if (!previewEditMode) return;
-        if (toolbar.contains(e.target) || popover.contains(e.target) || sectionBar.contains(e.target) || resizeHandle.contains(e.target)) return;
+        if (toolbar.contains(e.target) || popover.contains(e.target) || sectionBar.contains(e.target) || resizeHandle.contains(e.target) || cardBar.contains(e.target) || cardResizeW.contains(e.target) || cardResizeH.contains(e.target)) return;
 
         // Allow slider & carousel navigation arrows/dots to function normally
         if (e.target.closest('#hero-prev-desktop, #hero-next-desktop, #hero-prev-mobile, #hero-next-mobile, .hero-dot-btn, #prev-slide, #next-slide')) {
@@ -2570,10 +2968,12 @@
       window.addEventListener('scroll', function () {
         positionToolbarAndPopover();
         positionSectionChrome();
+        positionCardChrome();
       }, true);
       window.addEventListener('resize', function () {
         positionToolbarAndPopover();
         positionSectionChrome();
+        positionCardChrome();
       });
       onPreviewContentUpdated = function () {
         if (selectedState && selectedState.targetEl && !document.body.contains(selectedState.targetEl)) {
@@ -2582,6 +2982,7 @@
           positionToolbarAndPopover();
         }
         positionSectionChrome();
+        positionCardChrome();
       };
 
       window.addEventListener('message', function (event) {
@@ -2593,7 +2994,9 @@
           if (!previewEditMode) {
             clearSelection();
             hoveredSectionKey = null;
+            hoveredCardKey = null;
             positionSectionChrome();
+            positionCardChrome();
             startHeroAutoplay();
           } else {
             stopHeroAutoplay();

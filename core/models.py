@@ -1,3 +1,4 @@
+import re
 from django.db import models, OperationalError, ProgrammingError
 
 class NewsletterSubscriber(models.Model):
@@ -476,6 +477,7 @@ class StorefrontThemeSettings(models.Model):
                 'concierge': {'width_mode': 'full', 'max_width': 1440, 'min_height': 0, 'pad_y': 32, 'radius': 12, 'split': '5-7', 'flip_columns': False},
             },
             'element_styles': {},
+            'card_styles': {},
         },
     }
 
@@ -704,6 +706,28 @@ class StorefrontThemeSettings(models.Model):
             if entry:
                 clean_el_styles[path_key[:120]] = entry
         layout['element_styles'] = clean_el_styles
+
+        raw_card_styles = saved_layout.get('card_styles') if isinstance(saved_layout.get('card_styles'), dict) else {}
+        clean_card_styles = {}
+        for card_key, cs in list(raw_card_styles.items())[:80]:
+            if not isinstance(card_key, str) or not isinstance(cs, dict) or not re.match(r'^[a-zA-Z0-9_.\-]+$', card_key):
+                continue
+            c_entry = {}
+            if 'width_pct' in cs and cs['width_pct'] not in (None, ''):
+                c_entry['width_pct'] = _clamp(cs['width_pct'], 25, 100, 100)
+            if 'split_pct' in cs and cs['split_pct'] not in (None, ''):
+                c_entry['split_pct'] = _clamp(cs['split_pct'], 25, 75, 50)
+            if 'col_span' in cs and cs['col_span'] not in (None, ''):
+                c_entry['col_span'] = _clamp(cs['col_span'], 2, 12, 6)
+            if 'height' in cs and cs['height'] not in (None, ''):
+                c_entry['height'] = _clamp(cs['height'], 0, 900, 0)
+            if 'pad' in cs and cs['pad'] not in (None, ''):
+                c_entry['pad'] = _clamp(cs['pad'], 0, 64, 24)
+            if 'radius' in cs and cs['radius'] not in (None, ''):
+                c_entry['radius'] = _clamp(cs['radius'], 0, 48, 12)
+            if c_entry:
+                clean_card_styles[card_key[:100]] = c_entry
+        layout['card_styles'] = clean_card_styles
 
         merged['layout'] = layout
         return merged
