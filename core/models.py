@@ -453,6 +453,30 @@ class StorefrontThemeSettings(models.Model):
             'newsletter_button': 'Subscribe',
             'newsletter_note': 'Receive private previews and atelier offers.',
         },
+        'layout': {
+            'section_order': [
+                'hero',
+                'carousel',
+                'bento',
+                'wrapped',
+                'price_and_personalised',
+                'trust_guarantees',
+                'vault_atelier',
+                'concierge',
+            ],
+            'section_gap': 32,
+            'sections': {
+                'hero': {'width_mode': 'full', 'max_width': 1440, 'min_height': 460, 'pad_y': 0, 'radius': 0},
+                'carousel': {'width_mode': 'full', 'max_width': 1440, 'min_height': 340, 'pad_y': 0, 'radius': 12, 'columns': 3, 'flip_columns': False},
+                'bento': {'width_mode': 'full', 'max_width': 1440, 'min_height': 480, 'pad_y': 0, 'radius': 12, 'flip_columns': False},
+                'wrapped': {'width_mode': 'full', 'max_width': 1440, 'min_height': 0, 'pad_y': 32, 'radius': 12, 'columns': 6},
+                'price_and_personalised': {'width_mode': 'full', 'max_width': 1440, 'min_height': 220, 'pad_y': 0, 'radius': 12, 'flip_columns': False},
+                'trust_guarantees': {'width_mode': 'full', 'max_width': 1440, 'min_height': 0, 'pad_y': 16, 'radius': 12},
+                'vault_atelier': {'width_mode': 'full', 'max_width': 1440, 'min_height': 360, 'pad_y': 0, 'radius': 12, 'flip_columns': False},
+                'concierge': {'width_mode': 'full', 'max_width': 1440, 'min_height': 0, 'pad_y': 32, 'radius': 12, 'split': '5-7', 'flip_columns': False},
+            },
+            'element_styles': {},
+        },
     }
 
     class Meta:
@@ -615,6 +639,73 @@ class StorefrontThemeSettings(models.Model):
                 hero[k] = slides[0].get(k, hero.get(k, ''))
 
         merged['hero'] = hero
+
+        # Sanitize Elementor-style layout, section ordering, dimensions, and element_styles
+        default_layout = cls.DEFAULT_HOMEPAGE_CONTENT['layout']
+        default_order = list(default_layout['section_order'])
+        saved_layout = saved_val.get('layout') if isinstance(saved_val, dict) and isinstance(saved_val.get('layout'), dict) else {}
+        layout = merged.get('layout') or {}
+
+        raw_order = saved_layout.get('section_order') if isinstance(saved_layout.get('section_order'), list) else layout.get('section_order', default_order)
+        clean_order = []
+        for k in raw_order:
+            if k in default_order and k not in clean_order:
+                clean_order.append(k)
+        for k in default_order:
+            if k not in clean_order:
+                clean_order.append(k)
+        layout['section_order'] = clean_order
+
+        def _clamp(val, lo, hi, fallback):
+            if isinstance(val, bool):
+                return fallback
+            try:
+                return max(lo, min(hi, int(val)))
+            except (TypeError, ValueError):
+                return fallback
+
+        layout['section_gap'] = _clamp(layout.get('section_gap'), 8, 96, default_layout['section_gap'])
+        sections_cfg = layout.get('sections') if isinstance(layout.get('sections'), dict) else {}
+        for sec_key, sec_def in default_layout['sections'].items():
+            sc = sections_cfg.get(sec_key) if isinstance(sections_cfg.get(sec_key), dict) else dict(sec_def)
+            if sc.get('width_mode') not in ('full', 'boxed'):
+                sc['width_mode'] = sec_def['width_mode']
+            sc['max_width'] = _clamp(sc.get('max_width'), 900, 1680, sec_def['max_width'])
+            sc['min_height'] = _clamp(sc.get('min_height'), 0, 820, sec_def['min_height'])
+            sc['pad_y'] = _clamp(sc.get('pad_y'), 0, 96, sec_def['pad_y'])
+            sc['radius'] = _clamp(sc.get('radius'), 0, 36, sec_def['radius'])
+            if 'columns' in sec_def:
+                allowed_cols = (2, 3, 4) if sec_key == 'carousel' else (3, 4, 6)
+                col_val = _clamp(sc.get('columns'), min(allowed_cols), max(allowed_cols), sec_def['columns'])
+                sc['columns'] = col_val if col_val in allowed_cols else sec_def['columns']
+            if 'flip_columns' in sec_def:
+                sc['flip_columns'] = bool(sc.get('flip_columns', False))
+            if 'split' in sec_def and sc.get('split') not in ('5-7', '6-6', '12-12'):
+                sc['split'] = sec_def['split']
+            sections_cfg[sec_key] = sc
+        layout['sections'] = sections_cfg
+
+        raw_el_styles = saved_layout.get('element_styles') if isinstance(saved_layout.get('element_styles'), dict) else {}
+        clean_el_styles = {}
+        for path_key, st in list(raw_el_styles.items())[:120]:
+            if not isinstance(path_key, str) or not isinstance(st, dict) or not path_key.strip():
+                continue
+            entry = {}
+            if 'font_size' in st and st['font_size'] not in (None, ''):
+                entry['font_size'] = _clamp(st['font_size'], 10, 96, 16)
+            if st.get('text_align') in ('left', 'center', 'right'):
+                entry['text_align'] = st['text_align']
+            if 'pad_x' in st and st['pad_x'] not in (None, ''):
+                entry['pad_x'] = _clamp(st['pad_x'], 0, 80, 24)
+            if 'pad_y' in st and st['pad_y'] not in (None, ''):
+                entry['pad_y'] = _clamp(st['pad_y'], 0, 64, 12)
+            if 'radius' in st and st['radius'] not in (None, ''):
+                entry['radius'] = _clamp(st['radius'], 0, 48, 4)
+            if entry:
+                clean_el_styles[path_key[:120]] = entry
+        layout['element_styles'] = clean_el_styles
+
+        merged['layout'] = layout
         return merged
 
     def get_homepage_content(self):

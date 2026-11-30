@@ -832,6 +832,7 @@
 
 {% block extra_scripts %}
 {{ hero_slider_data|default:homepage_content.hero|json_script:"heroSliderInitialData" }}
+{{ homepage_content.layout|json_script:"homepageLayoutData" }}
 <script>
   (function () {
     // --- Campaign Hero Slider Controller ---
@@ -1268,6 +1269,156 @@
 
     var latestPreviewContent = null;
     var onPreviewContentUpdated = null;
+    var currentLayoutState = {};
+    try {
+      var initLayoutEl = document.getElementById('homepageLayoutData');
+      if (initLayoutEl) currentLayoutState = JSON.parse(initLayoutEl.textContent || '{}');
+    } catch (e) {}
+
+    function applyHomepageLayout(layout) {
+      if (!layout || typeof layout !== 'object') return;
+      currentLayoutState = layout;
+      var styleTag = document.getElementById('hp-layout-dynamic-css');
+      if (!styleTag) {
+        styleTag = document.createElement('style');
+        styleTag.id = 'hp-layout-dynamic-css';
+        document.head.appendChild(styleTag);
+      }
+
+      var rules = [];
+      var gap = parseInt(layout.section_gap, 10);
+      if (!isNaN(gap)) {
+        rules.push('#siloar-storefront { gap: ' + gap + 'px !important; }');
+      }
+
+      var order = Array.isArray(layout.section_order) ? layout.section_order : [];
+      order.forEach(function (secKey, idx) {
+        rules.push('#siloar-storefront > [data-hp-section="' + secKey + '"] { order: ' + (idx + 1) + '; }');
+      });
+
+      var secs = layout.sections || {};
+      Object.keys(secs).forEach(function (key) {
+        var sc = secs[key];
+        if (!sc || typeof sc !== 'object') return;
+        if (sc.width_mode === 'boxed') {
+          var mw = parseInt(sc.max_width, 10) || 1280;
+          rules.push('[data-hp-section="' + key + '"] { max-width: ' + mw + 'px !important; margin-left: auto !important; margin-right: auto !important; width: 100% !important; }');
+        }
+        var rad = parseInt(sc.radius, 10);
+        if (!isNaN(rad)) {
+          if (key === 'hero') rules.push('[data-hp-section="hero"] > div { border-radius: ' + rad + 'px !important; overflow: hidden; }');
+          else if (key === 'carousel') rules.push('#silver-carousel > div { border-radius: ' + rad + 'px !important; }');
+          else if (key === 'bento') rules.push('#bento-grid > div > a, #bento-grid > div > div > a { border-radius: ' + rad + 'px !important; }');
+          else if (key === 'wrapped') rules.push('#wrapped > div { border-radius: ' + rad + 'px !important; }');
+          else if (key === 'price_and_personalised') rules.push('#personalised-atelier > div > a { border-radius: ' + rad + 'px !important; }');
+          else if (key === 'trust_guarantees') rules.push('#trust-guarantees > div { border-radius: ' + rad + 'px !important; }');
+          else if (key === 'vault_atelier') rules.push('#vault-plan > div > a, #vault-plan #stores > a { border-radius: ' + rad + 'px !important; }');
+          else if (key === 'concierge') rules.push('#concierge-inquiry > div { border-radius: ' + rad + 'px !important; }');
+        }
+        var mh = parseInt(sc.min_height, 10);
+        if (!isNaN(mh) && mh > 0) {
+          if (key === 'hero') rules.push('#hero-slider-root, #hero-slider-root .hero-slide { min-height: ' + mh + 'px !important; }');
+          else if (key === 'carousel') rules.push('#silver-carousel > div > .grid > div:first-child { min-height: ' + mh + 'px !important; }');
+          else if (key === 'bento') rules.push('#bento-grid > div > a { min-height: ' + mh + 'px !important; }');
+          else if (key === 'wrapped') rules.push('#wrapped > div { min-height: ' + mh + 'px !important; }');
+          else if (key === 'price_and_personalised') rules.push('#personalised-atelier > div > a { min-height: ' + mh + 'px !important; }');
+          else if (key === 'trust_guarantees') rules.push('#trust-guarantees > div { min-height: ' + mh + 'px !important; }');
+          else if (key === 'vault_atelier') rules.push('#vault-plan > div > a { min-height: ' + mh + 'px !important; }');
+          else if (key === 'concierge') rules.push('#concierge-inquiry > div { min-height: ' + mh + 'px !important; }');
+        }
+        var py = parseInt(sc.pad_y, 10);
+        if (!isNaN(py) && py > 0) {
+          if (key === 'hero') rules.push('#hero-slider-root .hero-slide-content { padding-top: ' + py + 'px !important; padding-bottom: ' + py + 'px !important; }');
+          else if (key === 'carousel') rules.push('#silver-carousel > div > .grid > div { padding-top: ' + py + 'px !important; padding-bottom: ' + py + 'px !important; }');
+          else if (key === 'bento') rules.push('#bento-grid { padding-top: ' + py + 'px !important; padding-bottom: ' + py + 'px !important; }');
+          else if (key === 'wrapped') rules.push('#wrapped > div { padding-top: ' + py + 'px !important; padding-bottom: ' + py + 'px !important; }');
+          else if (key === 'price_and_personalised') rules.push('#personalised-atelier { padding-top: ' + py + 'px !important; padding-bottom: ' + py + 'px !important; }');
+          else if (key === 'trust_guarantees') rules.push('#trust-guarantees > div { padding-top: ' + py + 'px !important; padding-bottom: ' + py + 'px !important; }');
+          else if (key === 'vault_atelier') rules.push('#vault-plan { padding-top: ' + py + 'px !important; padding-bottom: ' + py + 'px !important; }');
+          else if (key === 'concierge') rules.push('#concierge-inquiry > div > div { padding-top: ' + py + 'px !important; padding-bottom: ' + py + 'px !important; }');
+        }
+        if (key === 'carousel' && sc.columns) {
+          var cCols = parseInt(sc.columns, 10) || 3;
+          pageSize = cCols;
+          rules.push('@media (min-width: 640px) { #carousel-track { grid-template-columns: repeat(' + cCols + ', minmax(0, 1fr)) !important; } }');
+        }
+        if (key === 'wrapped' && sc.columns) {
+          var wCols = parseInt(sc.columns, 10) || 6;
+          rules.push('@media (min-width: 1024px) { #wrapped .lg\\:grid-cols-6 { grid-template-columns: repeat(' + wCols + ', minmax(0, 1fr)) !important; } }');
+        }
+        if (sc.flip_columns) {
+          if (key === 'carousel') rules.push('@media (min-width: 1024px) { #silver-carousel > div > .grid > div:first-child { order: 2; } #silver-carousel > div > .grid > div:last-child { order: 1; } }');
+          else if (key === 'bento') rules.push('@media (min-width: 1024px) { #bento-grid > div > a { order: 2; } #bento-grid > div > div { order: 1; } }');
+          else if (key === 'price_and_personalised') rules.push('@media (min-width: 1024px) { #personalised-atelier > div > a:nth-child(1) { order: 2; } #personalised-atelier > div > a:nth-child(2) { order: 3; } #personalised-atelier > div > a:nth-child(3) { order: 1; } }');
+          else if (key === 'vault_atelier') rules.push('@media (min-width: 1024px) { #vault-plan > div > a { order: 2; } #vault-plan > div > #stores { order: 1; } }');
+          else if (key === 'concierge') rules.push('@media (min-width: 1024px) { #concierge-inquiry > div > div:first-child { order: 2; } #concierge-inquiry > div > div:last-child { order: 1; } }');
+        }
+        if (key === 'concierge' && sc.split) {
+          if (sc.split === '6-6') {
+            rules.push('@media (min-width: 1024px) { #concierge-inquiry > div > div:first-child, #concierge-inquiry > div > div:last-child { grid-column: span 6 / span 6 !important; } }');
+          } else if (sc.split === '12-12') {
+            rules.push('@media (min-width: 1024px) { #concierge-inquiry > div > div:first-child, #concierge-inquiry > div > div:last-child { grid-column: span 12 / span 12 !important; } }');
+          }
+        }
+      });
+
+      styleTag.textContent = rules.join('\n');
+      renderDesktopSlide();
+
+      // Apply per-element typography, alignment & box styles cleanly
+      document.querySelectorAll('[data-hp-styled="1"]').forEach(function (el) {
+        el.style.fontSize = '';
+        el.style.lineHeight = '';
+        el.style.textAlign = '';
+        el.style.alignSelf = '';
+        el.style.width = '';
+        el.style.paddingLeft = '';
+        el.style.paddingRight = '';
+        el.style.paddingTop = '';
+        el.style.paddingBottom = '';
+        el.style.borderRadius = '';
+        el.removeAttribute('data-hp-styled');
+      });
+
+      var elStyles = layout.element_styles || {};
+      Object.keys(elStyles).forEach(function (path) {
+        var st = elStyles[path];
+        if (!st || typeof st !== 'object') return;
+        document.querySelectorAll('[data-hp-field]').forEach(function (el) {
+          if (el.getAttribute('data-hp-field') !== path) return;
+          if (st.font_size) {
+            el.style.fontSize = st.font_size + 'px';
+            el.style.lineHeight = '1.2';
+            el.setAttribute('data-hp-styled', '1');
+          }
+          if (st.text_align) {
+            el.style.textAlign = st.text_align;
+            el.style.alignSelf = st.text_align === 'center' ? 'center' : (st.text_align === 'right' ? 'flex-end' : 'flex-start');
+            if (el.tagName === 'H1' || el.tagName === 'H2' || el.tagName === 'H3' || el.tagName === 'P') {
+              el.style.width = '100%';
+            }
+            el.setAttribute('data-hp-styled', '1');
+          }
+          var boxTarget = el.closest('a[data-component-type="button"], button') || el;
+          if (st.pad_x !== undefined && st.pad_x !== null && st.pad_x !== '') {
+            boxTarget.style.paddingLeft = st.pad_x + 'px';
+            boxTarget.style.paddingRight = st.pad_x + 'px';
+            boxTarget.setAttribute('data-hp-styled', '1');
+          }
+          if (st.pad_y !== undefined && st.pad_y !== null && st.pad_y !== '') {
+            boxTarget.style.paddingTop = st.pad_y + 'px';
+            boxTarget.style.paddingBottom = st.pad_y + 'px';
+            boxTarget.setAttribute('data-hp-styled', '1');
+          }
+          if (st.radius !== undefined && st.radius !== null && st.radius !== '') {
+            boxTarget.style.borderRadius = st.radius + 'px';
+            boxTarget.setAttribute('data-hp-styled', '1');
+          }
+        });
+      });
+    }
+
+    applyHomepageLayout(currentLayoutState);
 
     window.addEventListener('message', function (event) {
       if (event.origin !== window.location.origin || !event.data) return;
@@ -1277,6 +1428,9 @@
         latestPreviewContent = content;
         if (content.hero) {
           rebuildHeroSliderFromConfig(content.hero);
+        }
+        if (content.layout) {
+          applyHomepageLayout(content.layout);
         }
         if (autoCardsContainer && customCardsContainer && content.carousel) {
           var useCustom = content.carousel.source_mode === 'custom';
@@ -1422,9 +1576,10 @@
         'html.hp-edit-mode [data-hp-icon]:hover, html.hp-edit-mode [data-hp-placeholder]:hover, html.hp-edit-mode [data-hp-src]:hover, html.hp-edit-mode [data-carousel-auto-card]:hover { outline: 1.5px dashed rgba(16,185,129,0.85) !important; outline-offset: 2px; cursor: pointer !important; }',
         'html.hp-edit-mode .hp-el-selected { outline: 2px solid #10b981 !important; outline-offset: 2px; box-shadow: 0 0 0 4px rgba(16,185,129,0.22) !important; border-radius: 3px; }',
         'html.hp-edit-mode [contenteditable="true"]:focus { outline: 2px solid #10b981 !important; outline-offset: 2px; min-width: 12px; min-height: 1em; }',
-        '#hp-canvas-toolbar, #hp-canvas-toolbar * , #hp-canvas-popover, #hp-canvas-popover * { font-family: "Plus Jakarta Sans", system-ui, sans-serif !important; box-sizing: border-box; text-decoration: none !important; }',
-        '#hp-canvas-toolbar .hp-mono, #hp-canvas-popover .hp-mono { font-family: "JetBrains Mono", monospace !important; }',
-        '#hp-canvas-toolbar .material-symbols-outlined, #hp-canvas-popover .material-symbols-outlined { font-family: "Material Symbols Outlined" !important; }'
+        '#hp-canvas-toolbar, #hp-canvas-toolbar * , #hp-canvas-popover, #hp-canvas-popover *, #hp-section-bar, #hp-section-bar *, #hp-resize-handle, #hp-resize-handle * { font-family: "Plus Jakarta Sans", system-ui, sans-serif !important; box-sizing: border-box; text-decoration: none !important; }',
+        '#hp-canvas-toolbar .hp-mono, #hp-canvas-popover .hp-mono, #hp-section-bar .hp-mono, #hp-resize-handle .hp-mono { font-family: "JetBrains Mono", monospace !important; }',
+        '#hp-canvas-toolbar .material-symbols-outlined, #hp-canvas-popover .material-symbols-outlined { font-family: "Material Symbols Outlined" !important; }',
+        'html.hp-edit-mode #siloar-storefront > [data-hp-section]:hover { outline: 1px dashed rgba(16,185,129,0.38); outline-offset: -1px; }'
       ].join('\n');
       document.head.appendChild(styleEl);
 
@@ -1435,8 +1590,18 @@
 
       var popover = document.createElement('div');
       popover.id = 'hp-canvas-popover';
-      popover.style.cssText = 'position:fixed;z-index:99999;display:none;width:min(330px,calc(100vw - 16px));padding:12px;border-radius:10px;background:#111317;border:1px solid rgba(16,185,129,0.5);box-shadow:0 16px 40px rgba(0,0,0,0.72);color:#e5e5e5;';
+      popover.style.cssText = 'position:fixed;z-index:99999;display:none;width:min(340px,calc(100vw - 16px));padding:12px;border-radius:10px;background:#111317;border:1px solid rgba(16,185,129,0.5);box-shadow:0 16px 40px rgba(0,0,0,0.72);color:#e5e5e5;max-height:80vh;overflow-y:auto;';
       document.body.appendChild(popover);
+
+      var sectionBar = document.createElement('div');
+      sectionBar.id = 'hp-section-bar';
+      sectionBar.style.cssText = 'position:fixed;z-index:99996;display:none;align-items:center;gap:3px;padding:3px 6px;border-radius:0 0 8px 8px;background:#0d0e10;border:1px solid rgba(16,185,129,0.55);border-top:none;box-shadow:0 6px 20px rgba(0,0,0,0.45);';
+      document.body.appendChild(sectionBar);
+
+      var resizeHandle = document.createElement('div');
+      resizeHandle.id = 'hp-resize-handle';
+      resizeHandle.style.cssText = 'position:fixed;z-index:99996;display:none;align-items:center;gap:6px;padding:3px 10px;border-radius:9999px;background:#10b981;color:#07080a;font-size:10px;font-weight:700;cursor:ns-resize;box-shadow:0 4px 16px rgba(16,185,129,0.45);user-select:none;';
+      document.body.appendChild(resizeHandle);
 
       var CURATED_ICONS = [
         'verified', 'workspace_premium', 'diamond', 'redeem',
@@ -1523,6 +1688,10 @@
       function emitFieldUpdate(path, value, skipDomEl) {
         if (!path) return;
         if (latestPreviewContent) setLocalPath(latestPreviewContent, path, value);
+        if (path.indexOf('layout.') === 0) {
+          setLocalPath(currentLayoutState, path.slice(7), value);
+          applyHomepageLayout(currentLayoutState);
+        }
         document.querySelectorAll('[data-hp-field="' + path + '"]').forEach(function (el) {
           if (el !== skipDomEl && document.activeElement !== el) {
             el.textContent = String(value);
@@ -1613,11 +1782,155 @@
         if (selectedState.placeholderEl) {
           html += '<button type="button" data-hp-tb="placeholder" style="' + (activePopoverMode === 'placeholder' ? activeBtnStyle : btnStyle) + '">Hint</button>';
         }
+        if (selectedState.fieldEl) {
+          html += '<button type="button" data-hp-tb="style" style="' + (activePopoverMode === 'style' ? activeBtnStyle : btnStyle) + '">Style</button>';
+        }
         html += '<button type="button" data-hp-tb="close" title="Done (Esc)" style="padding:2px 6px;border-radius:5px;font-size:11px;border:1px solid #21242d;background:#171920;color:#9ca3af;cursor:pointer;">✕</button>';
         toolbar.innerHTML = html;
         toolbar.style.display = 'inline-flex';
         positionToolbarAndPopover();
       }
+
+      var hoveredSectionKey = null;
+      var resizingState = null;
+
+      function getSectionOrderList() {
+        var def = ['hero', 'carousel', 'bento', 'wrapped', 'price_and_personalised', 'trust_guarantees', 'vault_atelier', 'concierge'];
+        var cur = Array.isArray(currentLayoutState && currentLayoutState.section_order) ? currentLayoutState.section_order.slice() : def;
+        def.forEach(function (k) { if (cur.indexOf(k) === -1) cur.push(k); });
+        return cur;
+      }
+
+      function getSectionLayoutObj(secKey) {
+        var secs = (currentLayoutState && currentLayoutState.sections) || {};
+        return Object.assign({ width_mode: 'full', max_width: 1440, min_height: 0, pad_y: 0, radius: 12 }, secs[secKey] || {});
+      }
+
+      function moveSectionOrder(secKey, delta) {
+        var order = getSectionOrderList();
+        var idx = order.indexOf(secKey);
+        var nextIdx = idx + delta;
+        if (idx === -1 || nextIdx < 0 || nextIdx >= order.length) return;
+        var tmp = order[idx];
+        order[idx] = order[nextIdx];
+        order[nextIdx] = tmp;
+        emitFieldUpdate('layout.section_order', order);
+        setTimeout(function () {
+          var secEl = document.querySelector('#siloar-storefront > [data-hp-section="' + secKey + '"]');
+          if (secEl) secEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          positionSectionChrome();
+        }, 40);
+      }
+
+      function positionSectionChrome() {
+        if (!previewEditMode || !hoveredSectionKey) {
+          sectionBar.style.display = 'none';
+          resizeHandle.style.display = 'none';
+          return;
+        }
+        var secEl = document.querySelector('#siloar-storefront > [data-hp-section="' + hoveredSectionKey + '"]');
+        if (!secEl || secEl.classList.contains('hidden')) {
+          sectionBar.style.display = 'none';
+          resizeHandle.style.display = 'none';
+          return;
+        }
+        var rect = secEl.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > window.innerHeight) {
+          sectionBar.style.display = 'none';
+          resizeHandle.style.display = 'none';
+          return;
+        }
+        var order = getSectionOrderList();
+        var sIdx = order.indexOf(hoveredSectionKey);
+        var sc = getSectionLayoutObj(hoveredSectionKey);
+        var bStyle = 'padding:2px 6px;border-radius:4px;font-size:10px;font-weight:600;border:1px solid #21242d;background:#171920;color:#e5e5e5;cursor:pointer;';
+        sectionBar.innerHTML =
+          '<span class="hp-mono" style="font-size:10px;color:#10b981;font-weight:700;text-transform:uppercase;padding:0 4px;">' + escapeHtml(hoveredSectionKey.replace(/_/g, ' ')) + '</span>' +
+          '<button type="button" data-hp-sec-act="up" ' + (sIdx <= 0 ? 'disabled' : '') + ' title="Move Section Up" style="' + bStyle + (sIdx <= 0 ? 'opacity:0.35;' : '') + '">↑</button>' +
+          '<button type="button" data-hp-sec-act="down" ' + (sIdx >= order.length - 1 ? 'disabled' : '') + ' title="Move Section Down" style="' + bStyle + (sIdx >= order.length - 1 ? 'opacity:0.35;' : '') + '">↓</button>' +
+          '<button type="button" data-hp-sec-act="layout" style="padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;border:1px solid #10b981;background:#10b981;color:#07080a;cursor:pointer;">⤢ Layout</button>' +
+          '<button type="button" data-hp-sec-act="hide" title="Hide Section" style="' + bStyle + 'color:#f87171;">Hide</button>';
+        sectionBar.style.display = 'inline-flex';
+        var sbW = sectionBar.offsetWidth || 210;
+        var sbLeft = Math.max(8, Math.min(rect.left + (rect.width - sbW) / 2, window.innerWidth - sbW - 8));
+        var sbTop = Math.max(4, Math.min(rect.top, window.innerHeight - 40));
+        sectionBar.style.left = Math.round(sbLeft) + 'px';
+        sectionBar.style.top = Math.round(sbTop) + 'px';
+
+        var mhLabel = sc.min_height > 0 ? sc.min_height + 'px' : Math.round(rect.height) + 'px (Auto)';
+        resizeHandle.innerHTML = '<span class="hp-mono">⋮⋮ Resize · ' + mhLabel + '</span>';
+        resizeHandle.style.display = 'inline-flex';
+        var rhW = resizeHandle.offsetWidth || 150;
+        var rhLeft = Math.max(8, Math.min(rect.left + (rect.width - rhW) / 2, window.innerWidth - rhW - 8));
+        var rhTop = Math.max(24, Math.min(rect.bottom - 12, window.innerHeight - 28));
+        resizeHandle.style.left = Math.round(rhLeft) + 'px';
+        resizeHandle.style.top = Math.round(rhTop) + 'px';
+      }
+
+      document.addEventListener('mousemove', function (e) {
+        if (!previewEditMode) return;
+        if (resizingState) {
+          var nextH = Math.max(120, Math.min(820, Math.round(resizingState.startHeight + (e.clientY - resizingState.startY))));
+          emitFieldUpdate('layout.sections.' + resizingState.sectionKey + '.min_height', nextH);
+          positionSectionChrome();
+          return;
+        }
+        if (sectionBar.contains(e.target) || resizeHandle.contains(e.target) || popover.contains(e.target) || toolbar.contains(e.target)) {
+          return;
+        }
+        var secEl = e.target && e.target.closest ? e.target.closest('#siloar-storefront > [data-hp-section]') : null;
+        var nextKey = secEl ? secEl.getAttribute('data-hp-section') : null;
+        if (nextKey !== hoveredSectionKey) {
+          hoveredSectionKey = nextKey;
+          positionSectionChrome();
+        }
+      });
+
+      resizeHandle.addEventListener('mousedown', function (e) {
+        if (!previewEditMode || !hoveredSectionKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var secEl = document.querySelector('#siloar-storefront > [data-hp-section="' + hoveredSectionKey + '"]');
+        var sc = getSectionLayoutObj(hoveredSectionKey);
+        var startH = sc.min_height > 0 ? sc.min_height : (secEl ? Math.round(secEl.getBoundingClientRect().height) : 340);
+        resizingState = { sectionKey: hoveredSectionKey, startY: e.clientY, startHeight: startH };
+        document.body.style.cursor = 'ns-resize';
+      });
+
+      document.addEventListener('mouseup', function () {
+        if (resizingState) {
+          resizingState = null;
+          document.body.style.cursor = '';
+        }
+      });
+
+      sectionBar.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      sectionBar.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-hp-sec-act]');
+        if (!btn || !hoveredSectionKey) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var act = btn.getAttribute('data-hp-sec-act');
+        if (act === 'up') moveSectionOrder(hoveredSectionKey, -1);
+        else if (act === 'down') moveSectionOrder(hoveredSectionKey, 1);
+        else if (act === 'hide') {
+          emitFieldUpdate(hoveredSectionKey + '.enabled', false);
+          hoveredSectionKey = null;
+          positionSectionChrome();
+        } else if (act === 'layout') {
+          var secEl = document.querySelector('#siloar-storefront > [data-hp-section="' + hoveredSectionKey + '"]');
+          clearSelection();
+          selectedState = {
+            targetEl: secEl || sectionBar,
+            sectionKey: hoveredSectionKey,
+            slideRawIndex: null,
+            label: hoveredSectionKey.replace(/_/g, ' ') + ' · Layout'
+          };
+          if (secEl) secEl.classList.add('hp-el-selected');
+          openPopover('section-layout');
+          sendToParent({ type: 'luckjary_preview_select', path: 'layout.sections.' + hoveredSectionKey + '.min_height', sectionKey: hoveredSectionKey, slideRawIndex: null });
+        }
+      });
 
       function openPopover(mode) {
         if (!selectedState) return;
@@ -1772,6 +2085,205 @@
               clearSelection();
             });
           }
+          return;
+        }
+
+        if (mode === 'style' && selectedState.fieldEl) {
+          var sPath = selectedState.fieldEl.getAttribute('data-hp-field');
+          var elStylesMap = (currentLayoutState && currentLayoutState.element_styles) || {};
+          var curSt = Object.assign({}, elStylesMap[sPath] || {});
+          var computedFs = Math.round(parseFloat(window.getComputedStyle(selectedState.fieldEl).fontSize) || 16);
+          var fsVal = curSt.font_size || computedFs;
+          var isBtn = !!selectedState.fieldEl.closest('a[data-component-type="button"], button');
+          var alignVal = curSt.text_align || '';
+          var alignBtn = function (val, lbl) {
+            var active = alignVal === val;
+            return '<button type="button" data-hp-st-align="' + val + '" style="flex:1;padding:5px 8px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid ' + (active ? '#10b981' : '#21242d') + ';background:' + (active ? '#10b981' : '#07080a') + ';color:' + (active ? '#07080a' : '#e5e5e5') + ';">' + lbl + '</button>';
+          };
+          popover.innerHTML =
+            '<div class="hp-mono" style="' + labelStyle + '">Style &amp; Resize · ' + escapeHtml(formatFieldLabel(sPath)) + '</div>' +
+            '<div style="margin-bottom:10px;">' +
+              '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:#9ca3af;">Font Size</span><span id="hpStFsLbl" class="hp-mono" style="color:#10b981;font-weight:700;">' + fsVal + 'px</span></div>' +
+              '<input id="hpStFsRange" type="range" min="10" max="84" value="' + fsVal + '" style="width:100%;accent-color:#10b981;cursor:pointer;">' +
+            '</div>' +
+            '<div style="margin-bottom:10px;">' +
+              '<div style="font-size:11px;color:#9ca3af;margin-bottom:4px;">Alignment</div>' +
+              '<div style="display:flex;gap:5px;">' + alignBtn('left', 'Left') + alignBtn('center', 'Center') + alignBtn('right', 'Right') + '</div>' +
+            '</div>' +
+            (isBtn ? (
+              '<div style="margin-bottom:10px;">' +
+                '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:#9ca3af;">Button Padding X</span><span id="hpStPxLbl" class="hp-mono" style="color:#10b981;">' + (curSt.pad_x ?? 24) + 'px</span></div>' +
+                '<input id="hpStPxRange" type="range" min="8" max="72" value="' + (curSt.pad_x ?? 24) + '" style="width:100%;accent-color:#10b981;cursor:pointer;">' +
+              '</div>' +
+              '<div style="margin-bottom:10px;">' +
+                '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:#9ca3af;">Button Padding Y</span><span id="hpStPyLbl" class="hp-mono" style="color:#10b981;">' + (curSt.pad_y ?? 12) + 'px</span></div>' +
+                '<input id="hpStPyRange" type="range" min="4" max="40" value="' + (curSt.pad_y ?? 12) + '" style="width:100%;accent-color:#10b981;cursor:pointer;">' +
+              '</div>' +
+              '<div style="margin-bottom:10px;">' +
+                '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:#9ca3af;">Button Radius</span><span id="hpStRadLbl" class="hp-mono" style="color:#10b981;">' + (curSt.radius ?? 4) + 'px</span></div>' +
+                '<input id="hpStRadRange" type="range" min="0" max="40" value="' + (curSt.radius ?? 4) + '" style="width:100%;accent-color:#10b981;cursor:pointer;">' +
+              '</div>'
+            ) : '') +
+            '<div style="display:flex;justify-content:space-between;gap:6px;margin-top:8px;">' +
+              '<button type="button" id="hpStResetBtn" style="' + secBtnStyle + '">Reset Style</button>' +
+              '<button type="button" data-hp-pop-close="1" style="' + primaryBtnStyle + '">Done</button>' +
+            '</div>';
+          popover.style.display = 'block';
+          positionToolbarAndPopover();
+
+          function saveElStyle(patch) {
+            var nextMap = Object.assign({}, (currentLayoutState && currentLayoutState.element_styles) || {});
+            nextMap[sPath] = Object.assign({}, nextMap[sPath] || {}, patch);
+            emitFieldUpdate('layout.element_styles', nextMap);
+          }
+          var fsR = document.getElementById('hpStFsRange');
+          if (fsR) fsR.addEventListener('input', function () {
+            document.getElementById('hpStFsLbl').textContent = fsR.value + 'px';
+            saveElStyle({ font_size: parseInt(fsR.value, 10) });
+          });
+          popover.querySelectorAll('[data-hp-st-align]').forEach(function (ab) {
+            ab.addEventListener('click', function () {
+              saveElStyle({ text_align: ab.getAttribute('data-hp-st-align') });
+              openPopover('style');
+            });
+          });
+          var pxR = document.getElementById('hpStPxRange');
+          if (pxR) pxR.addEventListener('input', function () {
+            document.getElementById('hpStPxLbl').textContent = pxR.value + 'px';
+            saveElStyle({ pad_x: parseInt(pxR.value, 10) });
+          });
+          var pyR = document.getElementById('hpStPyRange');
+          if (pyR) pyR.addEventListener('input', function () {
+            document.getElementById('hpStPyLbl').textContent = pyR.value + 'px';
+            saveElStyle({ pad_y: parseInt(pyR.value, 10) });
+          });
+          var radR = document.getElementById('hpStRadRange');
+          if (radR) radR.addEventListener('input', function () {
+            document.getElementById('hpStRadLbl').textContent = radR.value + 'px';
+            saveElStyle({ radius: parseInt(radR.value, 10) });
+          });
+          var rstBtn = document.getElementById('hpStResetBtn');
+          if (rstBtn) rstBtn.addEventListener('click', function () {
+            var nextMap = Object.assign({}, (currentLayoutState && currentLayoutState.element_styles) || {});
+            delete nextMap[sPath];
+            emitFieldUpdate('layout.element_styles', nextMap);
+            openPopover('style');
+          });
+          return;
+        }
+
+        if (mode === 'section-layout' && selectedState.sectionKey) {
+          var sk = selectedState.sectionKey;
+          var sc = getSectionLayoutObj(sk);
+          var hasCols = sk === 'carousel' || sk === 'wrapped';
+          var hasFlip = ['carousel', 'bento', 'price_and_personalised', 'vault_atelier', 'concierge'].indexOf(sk) !== -1;
+          var hasSplit = sk === 'concierge';
+          var widthBtn = function (wm, lbl) {
+            var active = sc.width_mode === wm;
+            return '<button type="button" data-hp-sl-wm="' + wm + '" style="flex:1;padding:5px 8px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid ' + (active ? '#10b981' : '#21242d') + ';background:' + (active ? '#10b981' : '#07080a') + ';color:' + (active ? '#07080a' : '#e5e5e5') + ';">' + lbl + '</button>';
+          };
+          popover.innerHTML =
+            '<div class="hp-mono" style="' + labelStyle + '">Section Layout &amp; Resize · ' + escapeHtml(sk.replace(/_/g, ' ')) + '</div>' +
+            '<div style="margin-bottom:9px;">' +
+              '<div style="font-size:11px;color:#9ca3af;margin-bottom:4px;">Container Width</div>' +
+              '<div style="display:flex;gap:5px;">' + widthBtn('full', 'Full Width') + widthBtn('boxed', 'Boxed') + '</div>' +
+            '</div>' +
+            (sc.width_mode === 'boxed' ? (
+              '<div style="margin-bottom:9px;">' +
+                '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:#9ca3af;">Box Max Width</span><span id="hpSlMwLbl" class="hp-mono" style="color:#10b981;">' + sc.max_width + 'px</span></div>' +
+                '<input id="hpSlMwRange" type="range" min="900" max="1680" step="20" value="' + sc.max_width + '" style="width:100%;accent-color:#10b981;cursor:pointer;">' +
+              '</div>'
+            ) : '') +
+            '<div style="margin-bottom:9px;">' +
+              '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:#9ca3af;">Min Height (0 = Auto)</span><span id="hpSlMhLbl" class="hp-mono" style="color:#10b981;">' + (sc.min_height > 0 ? sc.min_height + 'px' : 'Auto') + '</span></div>' +
+              '<input id="hpSlMhRange" type="range" min="0" max="820" step="10" value="' + (sc.min_height || 0) + '" style="width:100%;accent-color:#10b981;cursor:pointer;">' +
+            '</div>' +
+            '<div style="margin-bottom:9px;">' +
+              '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:#9ca3af;">Vertical Padding</span><span id="hpSlPyLbl" class="hp-mono" style="color:#10b981;">' + (sc.pad_y || 0) + 'px</span></div>' +
+              '<input id="hpSlPyRange" type="range" min="0" max="96" step="4" value="' + (sc.pad_y || 0) + '" style="width:100%;accent-color:#10b981;cursor:pointer;">' +
+            '</div>' +
+            '<div style="margin-bottom:9px;">' +
+              '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:#9ca3af;">Corner Radius</span><span id="hpSlRadLbl" class="hp-mono" style="color:#10b981;">' + (sc.radius ?? 12) + 'px</span></div>' +
+              '<input id="hpSlRadRange" type="range" min="0" max="36" step="2" value="' + (sc.radius ?? 12) + '" style="width:100%;accent-color:#10b981;cursor:pointer;">' +
+            '</div>' +
+            (hasCols ? (
+              '<div style="margin-bottom:9px;">' +
+                '<div style="font-size:11px;color:#9ca3af;margin-bottom:4px;">Grid Columns</div>' +
+                '<div style="display:flex;gap:5px;">' +
+                (sk === 'carousel' ? [2, 3, 4] : [3, 4, 6]).map(function (c) {
+                  var act = (sc.columns || (sk === 'carousel' ? 3 : 6)) === c;
+                  return '<button type="button" data-hp-sl-cols="' + c + '" style="flex:1;padding:5px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid ' + (act ? '#10b981' : '#21242d') + ';background:' + (act ? '#10b981' : '#07080a') + ';color:' + (act ? '#07080a' : '#e5e5e5') + ';">' + c + ' Cols</button>';
+                }).join('') +
+                '</div>' +
+              '</div>'
+            ) : '') +
+            (hasSplit ? (
+              '<div style="margin-bottom:9px;">' +
+                '<div style="font-size:11px;color:#9ca3af;margin-bottom:4px;">Column Split</div>' +
+                '<div style="display:flex;gap:5px;">' +
+                [['5-7', '5 / 7'], ['6-6', '50 / 50'], ['12-12', 'Stacked']].map(function (pair) {
+                  var act = (sc.split || '5-7') === pair[0];
+                  return '<button type="button" data-hp-sl-split="' + pair[0] + '" style="flex:1;padding:5px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid ' + (act ? '#10b981' : '#21242d') + ';background:' + (act ? '#10b981' : '#07080a') + ';color:' + (act ? '#07080a' : '#e5e5e5') + ';">' + pair[1] + '</button>';
+                }).join('') +
+                '</div>' +
+              '</div>'
+            ) : '') +
+            (hasFlip ? (
+              '<label style="display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:7px;background:#07080a;border:1px solid #21242d;cursor:pointer;margin-bottom:9px;font-size:11px;color:#e5e5e5;">' +
+                '<input id="hpSlFlipChk" type="checkbox" ' + (sc.flip_columns ? 'checked' : '') + ' style="accent-color:#10b981;">' +
+                '<span>Swap Left / Right Columns</span>' +
+              '</label>'
+            ) : '') +
+            '<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:6px;">' +
+              '<button type="button" data-hp-pop-close="1" style="' + primaryBtnStyle + '">Done</button>' +
+            '</div>';
+          popover.style.display = 'block';
+          positionToolbarAndPopover();
+
+          popover.querySelectorAll('[data-hp-sl-wm]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              emitFieldUpdate('layout.sections.' + sk + '.width_mode', b.getAttribute('data-hp-sl-wm'));
+              openPopover('section-layout');
+            });
+          });
+          var mwR = document.getElementById('hpSlMwRange');
+          if (mwR) mwR.addEventListener('input', function () {
+            document.getElementById('hpSlMwLbl').textContent = mwR.value + 'px';
+            emitFieldUpdate('layout.sections.' + sk + '.max_width', parseInt(mwR.value, 10));
+          });
+          var mhR = document.getElementById('hpSlMhRange');
+          if (mhR) mhR.addEventListener('input', function () {
+            var v = parseInt(mhR.value, 10);
+            document.getElementById('hpSlMhLbl').textContent = v > 0 ? v + 'px' : 'Auto';
+            emitFieldUpdate('layout.sections.' + sk + '.min_height', v);
+            positionSectionChrome();
+          });
+          var pySlR = document.getElementById('hpSlPyRange');
+          if (pySlR) pySlR.addEventListener('input', function () {
+            document.getElementById('hpSlPyLbl').textContent = pySlR.value + 'px';
+            emitFieldUpdate('layout.sections.' + sk + '.pad_y', parseInt(pySlR.value, 10));
+          });
+          var radSlR = document.getElementById('hpSlRadRange');
+          if (radSlR) radSlR.addEventListener('input', function () {
+            document.getElementById('hpSlRadLbl').textContent = radSlR.value + 'px';
+            emitFieldUpdate('layout.sections.' + sk + '.radius', parseInt(radSlR.value, 10));
+          });
+          popover.querySelectorAll('[data-hp-sl-cols]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              emitFieldUpdate('layout.sections.' + sk + '.columns', parseInt(b.getAttribute('data-hp-sl-cols'), 10));
+              openPopover('section-layout');
+            });
+          });
+          popover.querySelectorAll('[data-hp-sl-split]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              emitFieldUpdate('layout.sections.' + sk + '.split', b.getAttribute('data-hp-sl-split'));
+              openPopover('section-layout');
+            });
+          });
+          var flipChk = document.getElementById('hpSlFlipChk');
+          if (flipChk) flipChk.addEventListener('change', function () {
+            emitFieldUpdate('layout.sections.' + sk + '.flip_columns', !!flipChk.checked);
+          });
         }
       }
 
@@ -1814,7 +2326,7 @@
         } else if (act === 'next-slide') {
           goToHeroSlide(heroIndex + 1);
           clearSelection();
-        } else if (act === 'link' || act === 'image' || act === 'icon' || act === 'placeholder') {
+        } else if (act === 'link' || act === 'image' || act === 'icon' || act === 'placeholder' || act === 'style') {
           if (activePopoverMode === act) {
             activePopoverMode = null;
             popover.style.display = 'none';
@@ -1850,7 +2362,7 @@
 
       document.addEventListener('click', function (e) {
         if (!previewEditMode) return;
-        if (toolbar.contains(e.target) || popover.contains(e.target)) return;
+        if (toolbar.contains(e.target) || popover.contains(e.target) || sectionBar.contains(e.target) || resizeHandle.contains(e.target)) return;
 
         // Allow slider & carousel navigation arrows/dots to function normally
         if (e.target.closest('#hero-prev-desktop, #hero-next-desktop, #hero-prev-mobile, #hero-next-mobile, .hero-dot-btn, #prev-slide, #next-slide')) {
@@ -2037,14 +2549,21 @@
         }
       });
 
-      window.addEventListener('scroll', positionToolbarAndPopover, true);
-      window.addEventListener('resize', positionToolbarAndPopover);
+      window.addEventListener('scroll', function () {
+        positionToolbarAndPopover();
+        positionSectionChrome();
+      }, true);
+      window.addEventListener('resize', function () {
+        positionToolbarAndPopover();
+        positionSectionChrome();
+      });
       onPreviewContentUpdated = function () {
         if (selectedState && selectedState.targetEl && !document.body.contains(selectedState.targetEl)) {
           clearSelection();
         } else {
           positionToolbarAndPopover();
         }
+        positionSectionChrome();
       };
 
       window.addEventListener('message', function (event) {
@@ -2055,6 +2574,8 @@
           document.documentElement.classList.toggle('hp-edit-mode', previewEditMode);
           if (!previewEditMode) {
             clearSelection();
+            hoveredSectionKey = null;
+            positionSectionChrome();
             startHeroAutoplay();
           } else {
             stopHeroAutoplay();

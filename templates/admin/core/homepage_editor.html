@@ -156,6 +156,11 @@
       <div id="homepageBuilderSections" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
     </aside>
 
+    <!-- Draggable Split Divider -->
+    <div id="hpDrawerResizer" title="Drag to resize inspector panel" class="hidden md:flex w-1.5 shrink-0 bg-[#111317] hover:bg-emerald-500/60 border-r border-white/[0.06] cursor-col-resize items-center justify-center transition-colors select-none z-20">
+      <div class="w-0.5 h-8 rounded-full bg-white/20 pointer-events-none"></div>
+    </div>
+
     <!-- Right Full-Viewport Live Storefront Canvas -->
     <main id="hpPreviewStage" class="flex-1 min-w-0 h-full flex items-center justify-center bg-[#07080a] p-0 overflow-hidden relative">
       <div id="hpPreviewFrameWrap" class="relative w-full h-full transition-[width,height] duration-200 overflow-hidden bg-[#FCF1E3] shadow-2xl">
@@ -233,6 +238,35 @@
     if (window.innerWidth < 768) {
       window.toggleHpInspectorDrawer(false);
     }
+
+    // Draggable Left Inspector Resizer
+    const drawerEl = document.getElementById('hpInspectorDrawer');
+    const resizerEl = document.getElementById('hpDrawerResizer');
+    const previewFrameEl = document.getElementById('homepagePreviewFrame');
+    if (drawerEl && resizerEl) {
+      let draggingDrawer = false;
+      resizerEl.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        draggingDrawer = true;
+        document.body.style.cursor = 'col-resize';
+        if (previewFrameEl) previewFrameEl.style.pointerEvents = 'none';
+      });
+      document.addEventListener('mousemove', (e) => {
+        if (!draggingDrawer) return;
+        const nextW = Math.max(260, Math.min(560, e.clientX));
+        drawerEl.style.width = `${nextW}px`;
+        window.applyHpPreviewScale();
+      });
+      document.addEventListener('mouseup', () => {
+        if (draggingDrawer) {
+          draggingDrawer = false;
+          document.body.style.cursor = '';
+          if (previewFrameEl) previewFrameEl.style.pointerEvents = '';
+          window.applyHpPreviewScale();
+        }
+      });
+    }
+
     window.ensureHpPreviewLoaded();
   });
   </script>

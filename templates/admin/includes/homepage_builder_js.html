@@ -6,7 +6,69 @@
   let hpOpenSections = new Set(['announcement', 'hero']);
   let hpSectionFilterQuery = '';
 
+  const HP_DEFAULT_SECTION_ORDER = [
+    'hero',
+    'carousel',
+    'bento',
+    'wrapped',
+    'price_and_personalised',
+    'trust_guarantees',
+    'vault_atelier',
+    'concierge',
+  ];
+
+  const HP_SECTION_LABELS = {
+    hero: '02 · Campaign Hero Slider',
+    carousel: '03 · 925 Diamonds Carousel',
+    bento: '04 · Bento 3-Card Showcase',
+    wrapped: '05 · Wrapped With Love',
+    price_and_personalised: '06 · Shop by Price & Personalized',
+    trust_guarantees: '07 · Trust Guarantees',
+    vault_atelier: '08 · Vault Plan & Salons',
+    concierge: '09 · Private Concierge Form',
+  };
+
+  function buildLayoutFieldsGroup(secKey, opts) {
+    const o = opts || {};
+    const fields = [
+      { path: `layout.sections.${secKey}.width_mode`, label: 'Container Width', type: 'select', options: [
+        { value: 'full', label: 'Full Width' },
+        { value: 'boxed', label: 'Boxed Container' },
+      ]},
+      { path: `layout.sections.${secKey}.max_width`, label: 'Box Max Width', type: 'range', min: 900, max: 1680, step: 20, default: 1440, suffix: 'px' },
+      { path: `layout.sections.${secKey}.min_height`, label: 'Min Height (0 = Auto)', type: 'range', min: 0, max: 820, step: 10, default: o.defaultHeight ?? 0, suffix: 'px' },
+      { path: `layout.sections.${secKey}.pad_y`, label: 'Vertical Padding', type: 'range', min: 0, max: 96, step: 4, default: o.defaultPadY ?? 0, suffix: 'px' },
+      { path: `layout.sections.${secKey}.radius`, label: 'Corner Radius', type: 'range', min: 0, max: 36, step: 2, default: o.defaultRadius ?? 12, suffix: 'px' },
+    ];
+    if (o.columnsOptions) {
+      fields.push({ path: `layout.sections.${secKey}.columns`, label: 'Grid Columns', type: 'select', options: o.columnsOptions });
+    }
+    if (o.splitOptions) {
+      fields.push({ path: `layout.sections.${secKey}.split`, label: 'Column Split', type: 'select', options: o.splitOptions });
+    }
+    if (o.hasFlip) {
+      fields.push({ path: `layout.sections.${secKey}.flip_columns`, label: 'Swap Left / Right Columns', type: 'checkbox', span: 2 });
+    }
+    return { title: 'Layout & Dimensions', fields };
+  }
+
   const HP_SECTIONS_SCHEMA = [
+    {
+      key: 'layout',
+      num: '00',
+      title: 'Page Layout, Section Order & Spacing',
+      subtitle: 'Reorder homepage sections, resize section spacing, and reset layout',
+      hasToggle: false,
+      hasLayoutManager: true,
+      groups: [
+        {
+          title: 'Global Page Spacing',
+          fields: [
+            { path: 'layout.section_gap', label: 'Gap Between Sections', type: 'range', min: 8, max: 96, step: 4, default: 32, suffix: 'px', span: 2 },
+          ]
+        }
+      ]
+    },
     {
       key: 'announcement',
       num: '01',
@@ -62,7 +124,8 @@
             { path: 'hero.strip_text_primary', label: 'Primary Savings Text', type: 'text' },
             { path: 'hero.strip_text_secondary', label: 'Validity / Shipping Note', type: 'text', span: 2 },
           ]
-        }
+        },
+        buildLayoutFieldsGroup('hero', { defaultHeight: 460, defaultRadius: 0 })
       ]
     },
     {
@@ -98,7 +161,16 @@
             { path: `carousel.cards.${i}.link_url`, label: 'Product / Category URL', type: 'url', span: 2 },
             { path: `carousel.cards.${i}.image_url`, label: 'Card Image', type: 'image', imageKey: `hp-carousel-card-${i}`, span: 2 },
           ]
-        }))
+        })),
+        buildLayoutFieldsGroup('carousel', {
+          defaultHeight: 340,
+          hasFlip: true,
+          columnsOptions: [
+            { value: 2, label: '2 Columns' },
+            { value: 3, label: '3 Columns (Default)' },
+            { value: 4, label: '4 Columns' },
+          ]
+        })
       ]
     },
     {
@@ -140,7 +212,8 @@
             { path: 'bento.bottom_right.link_url', label: 'Target URL', type: 'url', span: 2 },
             { path: 'bento.bottom_right.image_url', label: 'Card Image', type: 'image', imageKey: 'hp-bento-bottom-right', span: 2 },
           ]
-        }
+        },
+        buildLayoutFieldsGroup('bento', { defaultHeight: 480, hasFlip: true })
       ]
     },
     {
@@ -164,7 +237,15 @@
             { path: `wrapped.items.${i}.link_url`, label: 'Target URL', type: 'url' },
             { path: `wrapped.items.${i}.image_url`, label: 'Tile Image', type: 'image', imageKey: `hp-wrapped-${i}`, span: 2 },
           ]
-        }))
+        })),
+        buildLayoutFieldsGroup('wrapped', {
+          defaultPadY: 32,
+          columnsOptions: [
+            { value: 3, label: '3 Columns' },
+            { value: 4, label: '4 Columns' },
+            { value: 6, label: '6 Columns (Default)' },
+          ]
+        })
       ]
     },
     {
@@ -194,7 +275,8 @@
             { path: 'price_and_personalised.personalised.link_url', label: 'Target URL', type: 'url' },
             { path: 'price_and_personalised.personalised.image_url', label: 'Background Image', type: 'image', imageKey: 'hp-personalised', span: 2 },
           ]
-        }
+        },
+        buildLayoutFieldsGroup('price_and_personalised', { defaultHeight: 220, hasFlip: true })
       ]
     },
     {
@@ -203,13 +285,16 @@
       title: 'Trust Guarantees (4 Badges)',
       subtitle: 'Certification, 15-Day Exchange, Lifetime Exchange & Warranty',
       hasToggle: true,
-      groups: [0, 1, 2, 3].map(i => ({
-        title: `Trust Badge #${i + 1}`,
-        fields: [
-          { path: `trust_guarantees.items.${i}.icon`, label: 'Material Icon Name', type: 'text' },
-          { path: `trust_guarantees.items.${i}.label`, label: 'Badge Title', type: 'text' },
-        ]
-      }))
+      groups: [
+        ...[0, 1, 2, 3].map(i => ({
+          title: `Trust Badge #${i + 1}`,
+          fields: [
+            { path: `trust_guarantees.items.${i}.icon`, label: 'Material Icon Name', type: 'text' },
+            { path: `trust_guarantees.items.${i}.label`, label: 'Badge Title', type: 'text' },
+          ]
+        })),
+        buildLayoutFieldsGroup('trust_guarantees', { defaultPadY: 16 })
+      ]
     },
     {
       key: 'vault_atelier',
@@ -247,7 +332,8 @@
             { path: 'vault_atelier.bottom_right.link_url', label: 'Target URL', type: 'url', span: 2 },
             { path: 'vault_atelier.bottom_right.image_url', label: 'Background Image', type: 'image', imageKey: 'hp-vault-bottom', span: 2 },
           ]
-        }
+        },
+        buildLayoutFieldsGroup('vault_atelier', { defaultHeight: 360, hasFlip: true })
       ]
     },
     {
@@ -274,7 +360,16 @@
             { path: 'concierge.form_heading', label: 'Form Heading', type: 'text' },
             { path: 'concierge.button_text', label: 'Submit Button Text', type: 'text' },
           ]
-        }
+        },
+        buildLayoutFieldsGroup('concierge', {
+          defaultPadY: 32,
+          hasFlip: true,
+          splitOptions: [
+            { value: '5-7', label: '5 / 7 Split (Default)' },
+            { value: '6-6', label: '50 / 50 Equal Columns' },
+            { value: '12-12', label: 'Stacked Full Width' },
+          ]
+        })
       ]
     },
     {
@@ -622,7 +717,8 @@
   }
 
   window.onHpFieldChange = function(path, value) {
-    setHpVal(path, value);
+    const cleanVal = path.endsWith('.columns') ? (parseInt(value, 10) || value) : value;
+    setHpVal(path, cleanVal);
     if (path.startsWith('hero.slides.')) {
       syncHeroSlide0ToLegacy();
       const match = path.match(/^hero\.slides\.(\d+)\.(.+)$/);
@@ -829,7 +925,7 @@
         </div>`;
     }
     if (field.type === 'select') {
-      const opts = (field.options || []).map(o => `<option value="${o.value}" ${val === o.value ? 'selected' : ''}>${o.label}</option>`).join('');
+      const opts = (field.options || []).map(o => `<option value="${o.value}" ${String(val) === String(o.value) ? 'selected' : ''}>${o.label}</option>`).join('');
       return `
         <div class="${spanCls}">
           <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1">${field.label}</label>
@@ -923,6 +1019,92 @@
       </div>`;
   }
 
+  function getHpSectionOrder() {
+    if (!homepageContentState.layout || typeof homepageContentState.layout !== 'object') {
+      homepageContentState.layout = {};
+    }
+    const raw = Array.isArray(homepageContentState.layout.section_order) ? homepageContentState.layout.section_order : [];
+    const clean = [];
+    raw.forEach(k => { if (HP_DEFAULT_SECTION_ORDER.includes(k) && !clean.includes(k)) clean.push(k); });
+    HP_DEFAULT_SECTION_ORDER.forEach(k => { if (!clean.includes(k)) clean.push(k); });
+    homepageContentState.layout.section_order = clean;
+    return clean;
+  }
+
+  window.moveHpSectionOrder = function(idx, delta) {
+    const order = getHpSectionOrder();
+    const target = idx + delta;
+    if (target < 0 || target >= order.length) return;
+    const tmp = order[idx];
+    order[idx] = order[target];
+    order[target] = tmp;
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview();
+    const frame = document.getElementById('homepagePreviewFrame');
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: 'luckjary_homepage_focus', section: order[target] }, window.location.origin);
+    }
+  };
+
+  window.resetHomepageLayout = function() {
+    homepageContentState.layout = {
+      section_order: [...HP_DEFAULT_SECTION_ORDER],
+      section_gap: 32,
+      sections: {
+        hero: { width_mode: 'full', max_width: 1440, min_height: 460, pad_y: 0, radius: 0 },
+        carousel: { width_mode: 'full', max_width: 1440, min_height: 340, pad_y: 0, radius: 12, columns: 3, flip_columns: false },
+        bento: { width_mode: 'full', max_width: 1440, min_height: 480, pad_y: 0, radius: 12, flip_columns: false },
+        wrapped: { width_mode: 'full', max_width: 1440, min_height: 0, pad_y: 32, radius: 12, columns: 6 },
+        price_and_personalised: { width_mode: 'full', max_width: 1440, min_height: 220, pad_y: 0, radius: 12, flip_columns: false },
+        trust_guarantees: { width_mode: 'full', max_width: 1440, min_height: 0, pad_y: 16, radius: 12 },
+        vault_atelier: { width_mode: 'full', max_width: 1440, min_height: 360, pad_y: 0, radius: 12, flip_columns: false },
+        concierge: { width_mode: 'full', max_width: 1440, min_height: 0, pad_y: 32, radius: 12, split: '5-7', flip_columns: false },
+      },
+      element_styles: {},
+    };
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview();
+    showToast('Layout & sizes reset! Click Save & Publish to persist.');
+  };
+
+  function renderLayoutManagerHTML() {
+    const order = getHpSectionOrder();
+    const rowsHtml = order.map((secKey, idx) => {
+      const secObj = homepageContentState[secKey] || {};
+      const enabled = secObj.enabled !== false;
+      const lbl = HP_SECTION_LABELS[secKey] || secKey;
+      return `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-[#0d0e10] border border-[#21242d]">
+          <button type="button" onclick="if(!hpOpenSections.has('${secKey}')){toggleHpSectionOpen('${secKey}');}" class="flex-1 min-w-0 text-left bg-transparent border-0 p-0 cursor-pointer flex items-center gap-2">
+            <span class="px-1.5 py-0.5 rounded bg-[#171920] border border-[#21242d] text-[10px] font-mono text-emerald-400">${idx + 1}</span>
+            <span class="text-xs text-neutral-200 font-sans truncate">${lbl}</span>
+          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <label class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#171920] border border-[#21242d] cursor-pointer">
+              <input type="checkbox" data-hp-input="${secKey}.enabled" ${enabled ? 'checked' : ''} onchange="onHpFieldChange('${secKey}.enabled', this.checked)" class="accent-emerald-500 w-3 h-3 cursor-pointer">
+              <span class="text-[9px] font-mono ${enabled ? 'text-emerald-300' : 'text-neutral-500'}">${enabled ? 'ON' : 'OFF'}</span>
+            </label>
+            <button type="button" onclick="moveHpSectionOrder(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Move Up" class="btn-secondary w-6 h-6 rounded text-[11px] font-mono disabled:opacity-35 cursor-pointer inline-flex items-center justify-center">↑</button>
+            <button type="button" onclick="moveHpSectionOrder(${idx}, 1)" ${idx === order.length - 1 ? 'disabled' : ''} title="Move Down" class="btn-secondary w-6 h-6 rounded text-[11px] font-mono disabled:opacity-35 cursor-pointer inline-flex items-center justify-center">↓</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="p-3.5 rounded-xl bg-[#12141a] border border-[#21242d] space-y-2.5">
+        <div class="flex items-center justify-between gap-2 border-b border-white/[0.05] pb-2">
+          <div>
+            <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400/90 font-semibold">Section Order</div>
+            <div class="text-[11px] text-[#9ca3af] font-sans">Reorder homepage sections or drag heights directly in preview.</div>
+          </div>
+          <button type="button" onclick="resetHomepageLayout()" class="btn-secondary px-2.5 py-1 text-[10px] font-mono cursor-pointer shrink-0">Reset Layout</button>
+        </div>
+        <div class="space-y-1.5">${rowsHtml}</div>
+      </div>`;
+  }
+
   function renderHomepageBuilder() {
     const container = document.getElementById('homepageBuilderSections');
     if (!container) return;
@@ -954,6 +1136,9 @@
         `);
         if (sec.hasHeroSlidesManager) {
           renderedGroups.splice(1, 0, renderHeroSlidesManagerHTML());
+        }
+        if (sec.hasLayoutManager) {
+          renderedGroups.push(renderLayoutManagerHTML());
         }
         groupsHtml = renderedGroups.join('');
       }
@@ -1083,6 +1268,14 @@
         } else if (inputEl.value !== String(value ?? '')) {
           inputEl.value = String(value ?? '');
         }
+      }
+      const rangeValEl = document.querySelector(`[data-hp-range-val="${path}"]`);
+      if (rangeValEl) {
+        rangeValEl.textContent = `${value}px`;
+      }
+      if (path === 'layout.section_order' || /^[^.]+\.enabled$/.test(path)) {
+        renderHomepageBuilder();
+        window.pushHomepageLivePreview();
       }
       if (path.endsWith('.image_url')) {
         const thumb = document.querySelector(`[data-hp-thumb="${path}"]`);

@@ -349,3 +349,64 @@ class ClientInquiryAdminTests(TestCase):
         )
         self.assertRedirects(redirect_resp, '/#concierge-inquiry', fetch_redirect_response=False)
         self.assertTrue(ContactInquiry.objects.filter(email='marcus@example.com').exists())
+
+
+class HomepageLayoutResizeTests(TestCase):
+    def setUp(self):
+        self.superuser = CustomUser.objects.create_superuser(
+            username='layout_admin',
+            email='layout@luckjary.com',
+            password='AdminPassword123!',
+        )
+
+    def test_layout_order_dimensions_and_element_styles_persist_and_render(self):
+        self.client.force_login(self.superuser)
+        payload = {
+            'homepage_content': {
+                'layout': {
+                    'section_order': ['concierge', 'hero', 'bento', 'concierge'],
+                    'section_gap': 48,
+                    'sections': {
+                        'hero': {'width_mode': 'boxed', 'max_width': 1200, 'min_height': 540, 'pad_y': 20, 'radius': 16},
+                        'carousel': {'columns': 4, 'flip_columns': True},
+                        'concierge': {'split': '6-6', 'flip_columns': True},
+                    },
+                    'element_styles': {
+                        'hero.slides.0.title': {'font_size': 64, 'text_align': 'center'},
+                        'hero.slides.0.cta_text': {'pad_x': 32, 'pad_y': 14, 'radius': 24},
+                    },
+                }
+            }
+        }
+        resp = self.client.post(
+            reverse('admin_theme_customize'),
+            data=json.dumps(payload),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        layout = resp.json()['settings']['homepage_content']['layout']
+        self.assertEqual(layout['section_order'][:3], ['concierge', 'hero', 'bento'])
+        self.assertEqual(len(layout['section_order']), 8)
+        self.assertEqual(layout['section_gap'], 48)
+        self.assertEqual(layout['sections']['hero']['min_height'], 540)
+        self.assertEqual(layout['sections']['hero']['width_mode'], 'boxed')
+        self.assertEqual(layout['sections']['carousel']['columns'], 4)
+        self.assertTrue(layout['sections']['carousel']['flip_columns'])
+        self.assertEqual(layout['sections']['concierge']['split'], '6-6')
+        self.assertEqual(layout['element_styles']['hero.slides.0.title']['font_size'], 64)
+
+        home_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertContains(home_resp, 'id="homepageLayoutData"')
+        self.assertContains(home_resp, 'applyHomepageLayout')
+
+        preview_resp = self.client.get(reverse('core:home') + '?builder_preview=1')
+        self.assertEqual(preview_resp.status_code, 200)
+        self.assertContains(preview_resp, 'hp-section-bar')
+        self.assertContains(preview_resp, 'hp-resize-handle')
+
+        editor_resp = self.client.get(reverse('admin_homepage_editor'))
+        self.assertEqual(editor_resp.status_code, 200)
+        self.assertContains(editor_resp, 'id="hpDrawerResizer"')
+        self.assertContains(editor_resp, 'moveHpSectionOrder')
+        self.assertContains(editor_resp, 'resetHomepageLayout')
