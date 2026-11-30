@@ -200,6 +200,22 @@ class HeroSliderTests(TestCase):
         self.assertContains(resp, 'hero.autoplay_interval')
         self.assertContains(resp, 'toggleHpVisualEditMode()')
         self.assertContains(resp, 'luckjary_preview_field_update')
+        self.assertContains(resp, reverse('admin_homepage_editor'))
+
+    def test_dedicated_homepage_editor_page_renders_fullscreen_studio(self):
+        anon_resp = self.client.get(reverse('admin_homepage_editor'))
+        self.assertEqual(anon_resp.status_code, 302)
+
+        self.client.force_login(self.superuser)
+        resp = self.client.get(reverse('admin_homepage_editor'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'data-hp-studio-mode="dedicated"')
+        self.assertContains(resp, 'id="homepagePreviewFrame"')
+        self.assertContains(resp, 'toggleHpInspectorDrawer()')
+        self.assertContains(resp, 'filterHpSections(')
+        self.assertContains(resp, 'toggleHpVisualEditMode()')
+        self.assertContains(resp, 'luckjary_preview_field_update')
+        self.assertContains(resp, 'saveHomepageContent()')
 
     def test_builder_preview_renders_direct_inline_editor_and_raw_slide_indices(self):
         theme = StorefrontThemeSettings.get_solo()

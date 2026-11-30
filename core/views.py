@@ -601,6 +601,16 @@ def admin_upload_site_image(request):
 
 
 @require_http_methods(["GET"])
+def admin_homepage_editor_view(request):
+    """Dedicated full-screen Elementor-style Homepage Editor Studio."""
+    theme = StorefrontThemeSettings.get_solo()
+    return render(request, 'admin/core/homepage_editor.html', {
+        'storefront_theme': theme.to_dict(),
+        'active_nav': 'homepage_editor',
+    })
+
+
+@require_http_methods(["GET"])
 def serve_site_image(request, image_key):
     """Serve DB-stored storefront image asset cleanly."""
     try:

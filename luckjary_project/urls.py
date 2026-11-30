@@ -6,6 +6,7 @@ from django.http import HttpResponseRedirect, JsonResponse
 from core.views import (
     set_currency,
     admin_theme_customize_api,
+    admin_homepage_editor_view,
     admin_hero_video_upload_init,
     admin_hero_video_upload_chunk,
     admin_hero_video_upload_complete,
@@ -49,6 +50,7 @@ urlpatterns = [
     path('admin/api/theme-customize/upload-chunk/', admin.site.admin_view(admin_hero_video_upload_chunk), name='admin_hero_video_upload_chunk'),
     path('admin/api/theme-customize/upload-complete/', admin.site.admin_view(admin_hero_video_upload_complete), name='admin_hero_video_upload_complete'),
     path('admin/api/theme-customize/upload-image/', admin.site.admin_view(admin_upload_site_image), name='admin_upload_site_image'),
+    path('admin/homepage-editor/', admin.site.admin_view(admin_homepage_editor_view), name='admin_homepage_editor'),
     path('admin/scrape/', lambda request: HttpResponseRedirect('/admin/catalog/product/scrape/'), name='admin_scrape'),
     path('admin/settings/', lambda request: HttpResponseRedirect('/admin/orders/order/#settings'), name='admin_settings'),
     path('admin/set-currency/', set_currency, name='admin_set_currency'),

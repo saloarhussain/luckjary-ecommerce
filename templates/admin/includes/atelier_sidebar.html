@@ -356,7 +356,7 @@
 <div class="border-t border-[#21242d] bg-[#07080a]/60 p-3 space-y-3" style="border-top: 1px solid rgba(255, 255, 255, 0.08) !important;">
   <div>
     <div class="px-3 pb-1 text-[10px] uppercase font-sans tracking-[0.18em] text-neutral-500 font-semibold">SETTINGS &amp; PREFERENCES</div>
-    <a href="/admin/orders/order/#settings-homepage" class="sidebar-homepage-builder-btn flex items-center justify-between px-3 py-2 rounded-lg hover:bg-[#171920] cursor-pointer transition text-neutral-300 hover:text-white mb-0.5" style="text-decoration: none !important;">
+    <a href="{% url 'admin_homepage_editor' %}" class="sidebar-homepage-builder-btn flex items-center justify-between px-3 py-2 rounded-lg {% if active_nav == 'homepage_editor' %}bg-[#171920] text-emerald-400 border border-emerald-500/30{% else %}hover:bg-[#171920] text-neutral-300 hover:text-white{% endif %} cursor-pointer transition mb-0.5" style="text-decoration: none !important;">
       <span class="flex items-center gap-3 text-xs font-medium">
         <svg class="w-4 h-4 stroke-[1.8] text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h14a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4z"></path></svg>
         Homepage Builder
@@ -734,7 +734,7 @@
 <div class="border-t border-[#21242d] bg-[#07080a]/60 p-3 space-y-3" style="border-top: 1px solid rgba(255, 255, 255, 0.08) !important;">
   <div>
     <div class="px-3 pb-1 text-[10px] uppercase font-sans tracking-[0.18em] text-neutral-500 font-semibold">SETTINGS &amp; PREFERENCES</div>
-    <a href="/admin/orders/order/#settings-homepage" class="sidebar-homepage-builder-btn flex items-center justify-between px-3 py-2 rounded-lg hover:bg-[#171920] cursor-pointer transition text-neutral-300 hover:text-white mb-0.5" style="text-decoration: none !important;">
+    <a href="{% url 'admin_homepage_editor' %}" class="sidebar-homepage-builder-btn flex items-center justify-between px-3 py-2 rounded-lg {% if active_nav == 'homepage_editor' %}bg-[#171920] text-emerald-400 border border-emerald-500/30{% else %}hover:bg-[#171920] text-neutral-300 hover:text-white{% endif %} cursor-pointer transition mb-0.5" style="text-decoration: none !important;">
       <span class="flex items-center gap-3 text-xs font-medium">
         <svg class="w-4 h-4 stroke-[1.8] text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h14a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4z"></path></svg>
         Homepage Builder
