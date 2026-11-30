@@ -251,8 +251,35 @@
       ]
     },
     {
-      key: 'footer',
+      key: 'concierge',
       num: '09',
+      title: 'Private Concierge Inquiry Form',
+      subtitle: 'Headline, consultation highlights, form heading & submit button',
+      hasToggle: true,
+      groups: [
+        {
+          title: 'Atelier Concierge Copy',
+          fields: [
+            { path: 'concierge.eyebrow', label: 'Eyebrow Label', type: 'text' },
+            { path: 'concierge.title', label: 'Headline', type: 'text' },
+            { path: 'concierge.subtitle', label: 'Description', type: 'textarea', span: 2 },
+            { path: 'concierge.badge_1', label: 'Highlight #1', type: 'text' },
+            { path: 'concierge.badge_2', label: 'Highlight #2', type: 'text' },
+            { path: 'concierge.badge_3', label: 'Highlight #3', type: 'text', span: 2 },
+          ]
+        },
+        {
+          title: 'Inquiry Form Labels',
+          fields: [
+            { path: 'concierge.form_heading', label: 'Form Heading', type: 'text' },
+            { path: 'concierge.button_text', label: 'Submit Button Text', type: 'text' },
+          ]
+        }
+      ]
+    },
+    {
+      key: 'footer',
+      num: '10',
       title: 'Deep Burgundy Footer & Newsletter',
       subtitle: 'Brand bio, navigation columns (6 links) & newsletter signup',
       hasToggle: true,

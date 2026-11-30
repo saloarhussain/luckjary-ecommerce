@@ -421,6 +421,17 @@ class StorefrontThemeSettings(models.Model):
                 'image_url': 'https://lh3.googleusercontent.com/aida/ALJJyrDHGZiHeC86ec9VnTzChyJ-TGfu2w3-DtmXROisrYWPRrFiDBFFWiqYohh08pCPHl025IT0CYnWhOgT1Ktr8UwMCprbkosqUfb6qMgvxtBCWKg0Ymg5hKJE42jY0pqRVaL2-T50AUSlCSSeOYC65GbydQdjATTTk0NpcE-eXOzg4HckOpis0GQI5iCPEW6-AbLWMRXIobeLgaC8lzkCaMNFq7eq_ytd5z4A5pR_6RDNMOdXWs8Aua908z-gYdokUJY',
             },
         },
+        'concierge': {
+            'enabled': True,
+            'eyebrow': 'Private Concierge',
+            'title': 'Bespoke Commissions & Personal Consultations',
+            'subtitle': 'Speak directly with our senior gemologists for custom 925 sterling silver designs, bridal sizing, or private salon appointments.',
+            'badge_1': '24-Hour Gemologist Reply',
+            'badge_2': 'Custom Engravings & Sizing',
+            'badge_3': '740 5th Avenue · Private Viewings',
+            'form_heading': 'Inquire or Commission',
+            'button_text': 'Submit Inquiry',
+        },
         'footer': {
             'enabled': True,
             'brand_name': 'LUCKJARY',

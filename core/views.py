@@ -88,13 +88,30 @@ def contact(request):
         email = request.POST.get('email', '').strip()
         subject = request.POST.get('subject', '').strip()
         message = request.POST.get('message', '').strip()
+        is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        next_url = request.POST.get('next', '').strip()
 
         if name and email and message:
-            ContactInquiry.objects.create(name=name, email=email, subject=subject or 'General Inquiry', message=message)
-            messages.success(request, "Thank you for reaching out to the Luckjary Concierge. A personal gemologist advisor will respond within 24 hours.")
+            inquiry = ContactInquiry.objects.create(
+                name=name,
+                email=email,
+                subject=subject or 'General Inquiry',
+                message=message,
+            )
+            ok_msg = "Thank you for reaching out to the Luckjary Concierge. A personal gemologist advisor will respond within 24 hours."
+            if is_ajax:
+                return JsonResponse({'status': 'ok', 'message': ok_msg, 'inquiry_id': inquiry.pk})
+            messages.success(request, ok_msg)
+            if next_url.startswith('/') and not next_url.startswith('//'):
+                return redirect(next_url)
             return redirect('core:contact')
         else:
-            messages.error(request, "Please fill in all required fields.")
+            err_msg = "Please fill in all required fields."
+            if is_ajax:
+                return JsonResponse({'status': 'error', 'message': err_msg}, status=400)
+            messages.error(request, err_msg)
+            if next_url.startswith('/') and not next_url.startswith('//'):
+                return redirect(next_url)
 
     return render(request, 'core/contact.html', {
         'meta_title': 'Contact the Luckjary Concierge | Bespoke Consultations',

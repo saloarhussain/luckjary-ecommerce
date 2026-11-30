@@ -315,3 +315,37 @@ class ClientInquiryAdminTests(TestCase):
         self.assertTrue(data['is_resolved'])
         self.assertEqual(data['open_count'], 0)
         self.assertEqual(data['resolved_count'], 2)
+
+    def test_homepage_concierge_section_and_ajax_submission(self):
+        home_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertContains(home_resp, 'id="concierge-inquiry"')
+        self.assertContains(home_resp, 'id="homeConciergeForm"')
+        self.assertContains(home_resp, '#concierge-inquiry')
+
+        ajax_resp = self.client.post(
+            reverse('core:contact'),
+            data={
+                'name': 'Clara Vance',
+                'email': 'clara@example.com',
+                'subject': 'LUCKJARY Vault Plan (9=10 Scheme)',
+                'message': 'Interested in starting a 9=10 monthly vault plan.',
+            },
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(ajax_resp.status_code, 200)
+        self.assertEqual(ajax_resp.json()['status'], 'ok')
+        self.assertTrue(ContactInquiry.objects.filter(email='clara@example.com').exists())
+
+        redirect_resp = self.client.post(
+            reverse('core:contact'),
+            data={
+                'name': 'Marcus Vale',
+                'email': 'marcus@example.com',
+                'subject': 'Fine Jewelry Inquiry',
+                'message': 'Looking for custom 925 cuff sizing.',
+                'next': '/#concierge-inquiry',
+            },
+        )
+        self.assertRedirects(redirect_resp, '/#concierge-inquiry', fetch_redirect_response=False)
+        self.assertTrue(ContactInquiry.objects.filter(email='marcus@example.com').exists())

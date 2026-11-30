@@ -348,13 +348,14 @@
                     <a href="{% url 'core:about' %}" class="hover:text-[#366E63] transition py-1">Atelier Heritage</a>
                 </div>
 
-                <!-- Secondary Highlights (925 Sterling Silver, Track Order) -->
+                <!-- Secondary Highlights (925 Sterling Silver, Track Order, Concierge) -->
                 <div class="flex items-center space-x-5 text-neutral-600">
                     <span class="inline-flex items-center text-[#366E63] font-bold">
                         <span class="w-1.5 h-1.5 rounded-full bg-[#366E63] mr-1.5 animate-pulse"></span>
                         925 Sterling Silver Certified
                     </span>
                     <a href="{% url 'orders:order_tracking' %}" class="hover:text-[#366E63] transition">Track Order</a>
+                    <a href="{% if request.path == '/' %}#concierge-inquiry{% else %}{% url 'core:contact' %}{% endif %}" class="hover:text-[#366E63] transition">Concierge</a>
                 </div>
             </div>
         </nav>
@@ -402,6 +403,10 @@
             </a>
             <a href="{% url 'core:faq' %}" class="flex items-center justify-between py-2 border-b border-neutral-100 hover:text-gold-600">
                 <span>Ring Sizing & Care</span>
+                <span>&rarr;</span>
+            </a>
+            <a href="{% if request.path == '/' %}#concierge-inquiry{% else %}{% url 'core:contact' %}{% endif %}" onclick="document.getElementById('closeMobileDrawerBtn') && document.getElementById('closeMobileDrawerBtn').click()" class="flex items-center justify-between py-2 border-b border-neutral-100 hover:text-gold-600">
+                <span>Private Concierge</span>
                 <span>&rarr;</span>
             </a>
             <a href="{% url 'orders:order_tracking' %}" class="flex items-center justify-between py-2 border-b border-neutral-100 text-gold-700 font-bold">

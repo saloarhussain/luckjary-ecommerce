@@ -165,6 +165,9 @@
   #siloar-storefront span,
   #siloar-storefront a,
   #siloar-storefront button,
+  #siloar-storefront input,
+  #siloar-storefront textarea,
+  #siloar-storefront select,
   #siloar-storefront .font-display,
   #siloar-storefront .font-headline,
   #siloar-storefront .font-title,
@@ -678,6 +681,100 @@
             <p data-design-text-token="body-sm" data-hp-field="vault_atelier.bottom_right.subtitle" class="font-body text-body-sm text-dark-on-surface-variant">{{ homepage_content.vault_atelier.bottom_right.subtitle }}</p>
           </div>
         </a>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- 6. Private Concierge & Bespoke Inquiry Form -->
+  {% if is_builder_preview or homepage_content.concierge.enabled %}
+  <section id="concierge-inquiry" data-hp-section="concierge" class="w-full px-3 sm:px-6 lg:px-10 {% if not homepage_content.concierge.enabled %}hidden{% endif %}">
+    <div class="rounded-md overflow-hidden border border-light-outline-variant bg-white-pure grid grid-cols-1 lg:grid-cols-12">
+      <!-- Left Burgundy Atelier Promise -->
+      <div class="lg:col-span-5 bg-dark-surface-container-lowest text-dark-on-surface p-gutter-lg sm:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+        <div class="flex flex-col items-start gap-gutter-sm">
+          <span data-design-text-token="label-md" data-hp-field="concierge.eyebrow" class="font-label text-label-md uppercase text-champagne">{{ homepage_content.concierge.eyebrow }}</span>
+          <h2 data-design-text-token="headline-lg" data-hp-field="concierge.title" class="font-headline text-headline-md sm:text-headline-lg text-dark-on-surface text-balance">{{ homepage_content.concierge.title }}</h2>
+          <p data-design-text-token="body-md" data-hp-field="concierge.subtitle" class="font-body text-body-md text-dark-on-surface-variant">{{ homepage_content.concierge.subtitle }}</p>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm border-t border-dark-outline-variant pt-gutter-md">
+          <div class="flex items-center gap-gutter-sm text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-md text-champagne" aria-hidden="true">schedule</span>
+            <span data-design-text-token="body-sm" data-hp-field="concierge.badge_1" class="font-body text-body-sm">{{ homepage_content.concierge.badge_1 }}</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-md text-champagne" aria-hidden="true">diamond</span>
+            <span data-design-text-token="body-sm" data-hp-field="concierge.badge_2" class="font-body text-body-sm">{{ homepage_content.concierge.badge_2 }}</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-md text-champagne" aria-hidden="true">location_on</span>
+            <span data-design-text-token="body-sm" data-hp-field="concierge.badge_3" class="font-body text-body-sm">{{ homepage_content.concierge.badge_3 }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Inline Concierge Inquiry Form -->
+      <div class="lg:col-span-7 p-gutter-lg sm:p-gutter-xl bg-white-pure flex flex-col justify-center">
+        <div class="flex items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant mb-gutter-md">
+          <h3 data-design-text-token="headline-sm" data-hp-field="concierge.form_heading" class="font-headline text-headline-sm text-light-on-surface">{{ homepage_content.concierge.form_heading }}</h3>
+          <a href="{% url 'core:contact' %}" class="font-label text-label-sm uppercase text-light-primary hover:text-light-primary-container transition-colors">Full Concierge Page &rarr;</a>
+        </div>
+
+        <div id="homeConciergeSuccess" class="hidden rounded-sm border border-success/35 bg-cream-soft p-gutter-lg space-y-gutter-sm">
+          <div class="flex items-center gap-gutter-sm text-success">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified</span>
+            <span class="font-title text-title-md text-light-on-surface">Inquiry Received by the Atelier</span>
+          </div>
+          <p id="homeConciergeSuccessText" class="font-body text-body-md text-light-on-surface-variant">
+            Thank you for reaching out to the Luckjary Concierge. A personal gemologist advisor will respond within 24 hours.
+          </p>
+          <button type="button" id="homeConciergeResetBtn" class="bg-light-primary text-light-on-primary px-5 py-2 rounded-sm font-label text-label-sm uppercase tracking-wider cursor-pointer">
+            Send Another Inquiry
+          </button>
+        </div>
+
+        <form id="homeConciergeForm" action="{% url 'core:contact' %}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="/#concierge-inquiry">
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant">Full Name *</span>
+            <input type="text" name="name" required placeholder="Eleanor Vance" class="w-full bg-light-surface-container-low border border-light-outline-variant rounded-sm px-3.5 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none">
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant">Email Address *</span>
+            <input type="email" name="email" required placeholder="eleanor@example.com" class="w-full bg-light-surface-container-low border border-light-outline-variant rounded-sm px-3.5 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none">
+          </label>
+
+          <label class="sm:col-span-2 flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant">Subject of Consultation</span>
+            <select name="subject" class="w-full bg-light-surface-container-low border border-light-outline-variant rounded-sm px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none">
+              <option value="Fine Jewelry Inquiry">Fine Jewelry Inquiry</option>
+              <option value="Personalised 925 Silver Jewellery Commission">Personalised 925 Silver Jewellery (Name / Engraving / Birthstone)</option>
+              <option value="Bespoke Engagement Ring Commission">Bespoke Engagement Ring Commission</option>
+              <option value="LUCKJARY Vault Plan (9=10 Scheme)">LUCKJARY Vault Plan (9=10 Monthly Scheme)</option>
+              <option value="Atelier Private Appointment">Atelier Private Appointment (New York)</option>
+              <option value="Order Status & Care Assistance">Order Status &amp; Care Assistance</option>
+            </select>
+          </label>
+
+          <label class="sm:col-span-2 flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm uppercase text-light-on-surface-variant">Message or Specifications *</span>
+            <textarea name="message" rows="3" required placeholder="Tell us about the piece, diamond shape, sizing, or appointment timing..." class="w-full bg-light-surface-container-low border border-light-outline-variant rounded-sm px-3.5 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:outline-none"></textarea>
+          </label>
+
+          <div id="homeConciergeError" class="hidden sm:col-span-2 text-light-error font-body text-body-sm"></div>
+
+          <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-xs">
+            <span class="font-body text-body-sm text-light-on-surface-variant">Replies sent directly by our gemology concierge desk.</span>
+            <button type="submit" id="homeConciergeSubmitBtn" class="inline-flex items-center gap-gutter-sm bg-light-primary hover:bg-light-primary-container text-light-on-primary px-6 py-3 rounded-sm uppercase tracking-wider transition-colors duration-state-change cursor-pointer">
+              <span data-design-text-token="label-md" data-hp-field="concierge.button_text" class="font-label text-label-md">{{ homepage_content.concierge.button_text }}</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </section>
@@ -1248,6 +1345,66 @@
         }
       }
     });
+
+    // --- Inline Homepage Concierge Form AJAX Submission ---
+    var conciergeForm = document.getElementById('homeConciergeForm');
+    var conciergeSuccess = document.getElementById('homeConciergeSuccess');
+    var conciergeSuccessText = document.getElementById('homeConciergeSuccessText');
+    var conciergeError = document.getElementById('homeConciergeError');
+    var conciergeSubmitBtn = document.getElementById('homeConciergeSubmitBtn');
+    var conciergeResetBtn = document.getElementById('homeConciergeResetBtn');
+
+    if (conciergeForm) {
+      conciergeForm.addEventListener('submit', function (e) {
+        if (window.__hpPreviewEditActive) {
+          e.preventDefault();
+          return;
+        }
+        e.preventDefault();
+        if (conciergeError) conciergeError.classList.add('hidden');
+        if (conciergeSubmitBtn) conciergeSubmitBtn.disabled = true;
+
+        var fd = new FormData(conciergeForm);
+        fetch(conciergeForm.getAttribute('action') || '/contact/', {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: fd
+        })
+          .then(function (resp) {
+            return resp.json().then(function (data) {
+              return { ok: resp.ok, data: data };
+            });
+          })
+          .then(function (res) {
+            if (res.ok && res.data && res.data.status === 'ok') {
+              conciergeForm.reset();
+              conciergeForm.classList.add('hidden');
+              if (conciergeSuccessText && res.data.message) {
+                conciergeSuccessText.textContent = res.data.message;
+              }
+              if (conciergeSuccess) conciergeSuccess.classList.remove('hidden');
+            } else {
+              if (conciergeError) {
+                conciergeError.textContent = (res.data && res.data.message) || 'Please fill in all required fields.';
+                conciergeError.classList.remove('hidden');
+              }
+            }
+          })
+          .catch(function () {
+            conciergeForm.submit();
+          })
+          .finally(function () {
+            if (conciergeSubmitBtn) conciergeSubmitBtn.disabled = false;
+          });
+      });
+    }
+
+    if (conciergeResetBtn && conciergeForm && conciergeSuccess) {
+      conciergeResetBtn.addEventListener('click', function () {
+        conciergeSuccess.classList.add('hidden');
+        conciergeForm.classList.remove('hidden');
+      });
+    }
 
     {% if is_builder_preview %}
     // --- Elementor-Style Direct On-Canvas Preview Editor ---
