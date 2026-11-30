@@ -450,6 +450,81 @@
     }
   }
 
+  // Undo / Redo History Stack
+  const HP_MAX_HISTORY = 60;
+  let hpHistoryStack = [JSON.stringify(homepageContentState)];
+  let hpHistoryIndex = 0;
+  let hpHistoryTimer = null;
+
+  function updateHpUndoRedoButtons() {
+    const undoBtn = document.getElementById('hpUndoBtn');
+    const redoBtn = document.getElementById('hpRedoBtn');
+    const canUndo = hpHistoryIndex > 0;
+    const canRedo = hpHistoryIndex < hpHistoryStack.length - 1;
+    if (undoBtn) {
+      undoBtn.disabled = !canUndo;
+      undoBtn.title = canUndo ? `Undo (Ctrl+Z) · ${hpHistoryIndex} step${hpHistoryIndex > 1 ? 's' : ''}` : 'Nothing to undo (Ctrl+Z)';
+    }
+    if (redoBtn) {
+      redoBtn.disabled = !canRedo;
+      redoBtn.title = canRedo ? `Redo (Ctrl+Y) · ${hpHistoryStack.length - 1 - hpHistoryIndex} step${hpHistoryStack.length - 1 - hpHistoryIndex > 1 ? 's' : ''}` : 'Nothing to redo (Ctrl+Y)';
+    }
+  }
+
+  function commitHpHistorySnapshot() {
+    if (hpHistoryTimer) {
+      clearTimeout(hpHistoryTimer);
+      hpHistoryTimer = null;
+    }
+    const snap = JSON.stringify(homepageContentState);
+    if (snap === hpHistoryStack[hpHistoryIndex]) {
+      updateHpUndoRedoButtons();
+      return;
+    }
+    hpHistoryStack = hpHistoryStack.slice(0, hpHistoryIndex + 1);
+    hpHistoryStack.push(snap);
+    if (hpHistoryStack.length > HP_MAX_HISTORY) {
+      hpHistoryStack.shift();
+    }
+    hpHistoryIndex = hpHistoryStack.length - 1;
+    updateHpUndoRedoButtons();
+  }
+
+  function recordHpHistory(immediate) {
+    if (immediate) {
+      commitHpHistorySnapshot();
+      return;
+    }
+    if (hpHistoryTimer) clearTimeout(hpHistoryTimer);
+    hpHistoryTimer = setTimeout(() => {
+      commitHpHistorySnapshot();
+    }, 420);
+  }
+
+  window.undoHomepageChange = function() {
+    if (hpHistoryTimer) commitHpHistorySnapshot();
+    if (hpHistoryIndex <= 0) return;
+    hpHistoryIndex -= 1;
+    homepageContentState = JSON.parse(hpHistoryStack[hpHistoryIndex]);
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview({ forceSync: true });
+    updateHpUndoRedoButtons();
+    showToast('Undid change');
+  };
+
+  window.redoHomepageChange = function() {
+    if (hpHistoryTimer) commitHpHistorySnapshot();
+    if (hpHistoryIndex >= hpHistoryStack.length - 1) return;
+    hpHistoryIndex += 1;
+    homepageContentState = JSON.parse(hpHistoryStack[hpHistoryIndex]);
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview({ forceSync: true });
+    updateHpUndoRedoButtons();
+    showToast('Redid change');
+  };
+
   let hpVisualEditMode = true;
 
   window.pushHomepageLivePreview = function(opts) {
@@ -458,7 +533,8 @@
       frame.contentWindow.postMessage({
         type: 'luckjary_homepage_preview',
         content: homepageContentState,
-        skipPath: opts && opts.skipPath ? opts.skipPath : null
+        skipPath: opts && opts.skipPath ? opts.skipPath : null,
+        forceSync: !!(opts && opts.forceSync)
       }, window.location.origin);
     }
   };
@@ -747,6 +823,7 @@
     }
     markHpUnsaved();
     window.pushHomepageLivePreview();
+    recordHpHistory(typeof cleanVal === 'boolean' || path.endsWith('.source_mode') || path.endsWith('.width_mode') || path.endsWith('.columns') || path.endsWith('.split') || path.endsWith('.transition_style'));
   };
 
   window.onHpRangeChange = function(path, value, suffix) {
@@ -756,6 +833,7 @@
     if (valEl) valEl.textContent = `${value}${suffix || ''}`;
     markHpUnsaved();
     window.pushHomepageLivePreview();
+    recordHpHistory(false);
   };
 
   window.toggleHeroSlideOpen = function(idx) {
@@ -803,6 +881,7 @@
     renderHomepageBuilder();
     markHpUnsaved();
     window.pushHomepageLivePreview();
+    recordHpHistory(true);
     setTimeout(() => window.previewHeroSlide(newIdx), 60);
     showToast(`Added Slide #${nextNum}`);
   };
@@ -821,6 +900,7 @@
     renderHomepageBuilder();
     markHpUnsaved();
     window.pushHomepageLivePreview();
+    recordHpHistory(true);
     setTimeout(() => window.previewHeroSlide(idx + 1), 60);
   };
 
@@ -836,6 +916,7 @@
     renderHomepageBuilder();
     markHpUnsaved();
     window.pushHomepageLivePreview();
+    recordHpHistory(true);
     setTimeout(() => window.previewHeroSlide(target), 60);
   };
 
@@ -851,6 +932,7 @@
     renderHomepageBuilder();
     markHpUnsaved();
     window.pushHomepageLivePreview();
+    recordHpHistory(true);
     showToast('Hero slide removed');
   };
 
@@ -880,6 +962,7 @@
         if (thumb) thumb.src = data.image_url;
         markHpUnsaved();
         window.pushHomepageLivePreview();
+        recordHpHistory(true);
         showToast('Image uploaded! Click Save & Publish to persist.');
       }
     } catch (err) {
@@ -1041,6 +1124,7 @@
     renderHomepageBuilder();
     markHpUnsaved();
     window.pushHomepageLivePreview();
+    recordHpHistory(true);
     const frame = document.getElementById('homepagePreviewFrame');
     if (frame && frame.contentWindow) {
       frame.contentWindow.postMessage({ type: 'luckjary_homepage_focus', section: order[target] }, window.location.origin);
@@ -1066,6 +1150,7 @@
     renderHomepageBuilder();
     markHpUnsaved();
     window.pushHomepageLivePreview();
+    recordHpHistory(true);
     showToast('Layout & sizes reset! Click Save & Publish to persist.');
   };
 
@@ -1220,6 +1305,7 @@
         hpOpenHeroSlides = new Set([0]);
         renderHomepageBuilder();
         window.reloadHpPreviewFrame();
+        recordHpHistory(true);
         const badge = document.getElementById('hpSyncBadge');
         if (badge) {
           badge.textContent = 'Reset to defaults & published';
@@ -1233,12 +1319,41 @@
   };
 
   renderHomepageBuilder();
+  updateHpUndoRedoButtons();
+
+  // Global Keyboard Shortcuts: Ctrl/Cmd+Z (Undo), Ctrl+Y / Ctrl/Cmd+Shift+Z (Redo)
+  document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const active = document.activeElement;
+    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') && !active.hasAttribute('data-hp-input')) {
+      return;
+    }
+    const key = e.key.toLowerCase();
+    if (key === 'z' && !e.shiftKey) {
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+      window.undoHomepageChange();
+    } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+      window.redoHomepageChange();
+    }
+  });
 
   // Two-way sync from Elementor-style Preview Canvas back to Left Inspector
   window.addEventListener('message', async (event) => {
     if (event.origin !== window.location.origin || !event.data) return;
     const frame = document.getElementById('homepagePreviewFrame');
     if (frame && frame.contentWindow && event.source !== frame.contentWindow) return;
+
+    if (event.data.type === 'luckjary_preview_undo') {
+      window.undoHomepageChange();
+      return;
+    }
+    if (event.data.type === 'luckjary_preview_redo') {
+      window.redoHomepageChange();
+      return;
+    }
 
     if (event.data.type === 'luckjary_preview_field_update' && event.data.path) {
       const { path, value } = event.data;
@@ -1282,6 +1397,16 @@
         if (thumb) thumb.src = value;
       }
       markHpUnsaved();
+      const immediate = (
+        path === 'layout.section_order' ||
+        path === 'carousel.source_mode' ||
+        /^[^.]+\.enabled$/.test(path) ||
+        path.endsWith('.width_mode') ||
+        path.endsWith('.columns') ||
+        path.endsWith('.split') ||
+        path.endsWith('.flip_columns')
+      );
+      recordHpHistory(immediate);
     }
 
     if (event.data.type === 'luckjary_preview_select') {
@@ -1337,6 +1462,7 @@
           const thumb = document.querySelector(`[data-hp-thumb="${path}"]`);
           if (thumb) thumb.src = data.image_url;
           markHpUnsaved();
+          recordHpHistory(true);
           if (frame && frame.contentWindow) {
             frame.contentWindow.postMessage({ type: 'luckjary_preview_upload_done', path, imageUrl: data.image_url }, window.location.origin);
           }

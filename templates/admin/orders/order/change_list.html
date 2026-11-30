@@ -1625,6 +1625,10 @@
                 <a href="{% url 'admin_homepage_editor' %}" class="btn-primary glow-emerald inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold font-sans border border-[#10b981]/40" style="background-color: #10b981; color: #07080a !important; text-decoration: none !important;">
                   <span style="color: #07080a !important; font-weight: 600;">Open Fullscreen Studio ↗</span>
                 </a>
+                <div class="inline-flex items-center p-0.5 rounded-lg bg-[#0d0e10] border border-[#21242d]">
+                  <button type="button" id="hpUndoBtn" onclick="undoHomepageChange()" disabled title="Undo (Ctrl+Z)" class="px-2.5 py-1.5 rounded text-[11px] font-mono text-neutral-200 hover:bg-[#171920] hover:text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition">↶ Undo</button>
+                  <button type="button" id="hpRedoBtn" onclick="redoHomepageChange()" disabled title="Redo (Ctrl+Y)" class="px-2.5 py-1.5 rounded text-[11px] font-mono text-neutral-200 hover:bg-[#171920] hover:text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition">↷ Redo</button>
+                </div>
                 <button type="button" onclick="toggleAllHpSections(true)" class="btn-secondary px-3 py-2 rounded-lg text-[11px] font-medium text-neutral-300 hover:text-white cursor-pointer" style="text-decoration: none !important;">Expand All</button>
                 <button type="button" onclick="toggleAllHpSections(false)" class="btn-secondary px-3 py-2 rounded-lg text-[11px] font-medium text-neutral-300 hover:text-white cursor-pointer" style="text-decoration: none !important;">Collapse All</button>
                 <button type="button" onclick="resetHomepageContent()" class="btn-secondary px-3 py-2 rounded-lg text-[11px] font-medium text-neutral-300 hover:text-white cursor-pointer" style="text-decoration: none !important;">Reset Defaults</button>

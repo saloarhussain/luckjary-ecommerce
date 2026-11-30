@@ -120,6 +120,10 @@
 
     <!-- Right Publish & Utility Actions -->
     <div class="flex items-center gap-1.5 sm:gap-2">
+      <div class="inline-flex items-center rounded-lg bg-[#07080a] border border-[#21242d] p-0.5">
+        <button type="button" id="hpUndoBtn" onclick="undoHomepageChange()" disabled title="Undo (Ctrl+Z)" class="px-2 py-1 rounded text-[11px] font-mono text-neutral-200 hover:bg-[#171920] hover:text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition">↶ Undo</button>
+        <button type="button" id="hpRedoBtn" onclick="redoHomepageChange()" disabled title="Redo (Ctrl+Y)" class="px-2 py-1 rounded text-[11px] font-mono text-neutral-200 hover:bg-[#171920] hover:text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition">↷ Redo</button>
+      </div>
       <button type="button" onclick="reloadHpPreviewFrame()" class="btn-secondary px-2.5 py-1.5 text-[11px] font-mono cursor-pointer" title="Reload Live Preview">↻</button>
       <button type="button" onclick="resetHomepageContent()" class="btn-secondary hidden sm:inline-flex px-2.5 py-1.5 text-[11px] font-medium cursor-pointer">Reset Defaults</button>
       <a href="/" target="_blank" class="btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium">
