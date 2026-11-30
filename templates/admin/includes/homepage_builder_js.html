@@ -390,6 +390,44 @@
     const cfg = HP_PREVIEW_DEVICES[hpPreviewDevice] || HP_PREVIEW_DEVICES.mobile;
     if (!stage || !wrap || !frame) return;
 
+    const isDedicatedDesktop = isHpDedicatedStudio && hpPreviewDevice === 'desktop';
+    if (isHpDedicatedStudio) {
+      if (isDedicatedDesktop) {
+        stage.classList.remove('p-2', 'sm:p-4');
+        stage.classList.add('p-0');
+        wrap.classList.remove('rounded-lg', 'border', 'border-white/10');
+      } else {
+        stage.classList.add('p-2', 'sm:p-4');
+        stage.classList.remove('p-0');
+        wrap.classList.add('rounded-lg', 'border', 'border-white/10');
+      }
+    }
+
+    if (isDedicatedDesktop) {
+      const availW = Math.max(0, stage.clientWidth);
+      const availH = Math.max(420, stage.clientHeight);
+      if (availW < 40) return;
+
+      const minDesktopW = 1024;
+      const scale = availW >= minDesktopW ? 1 : (availW / minDesktopW);
+      const targetFrameW = availW >= minDesktopW ? availW : minDesktopW;
+      const frameH = Math.max(availH, Math.round(availH / scale));
+
+      wrap.style.width = `${availW}px`;
+      wrap.style.height = `${availH}px`;
+
+      frame.style.width = `${targetFrameW}px`;
+      frame.style.height = `${frameH}px`;
+      frame.style.transform = scale < 0.999 ? `scale(${scale})` : 'none';
+      frame.style.transformOrigin = 'top left';
+
+      if (lbl) {
+        const pct = Math.round(scale * 100);
+        lbl.textContent = scale < 0.999 ? `Desktop · ${availW}px (${pct}%)` : `Desktop · ${availW}px (100%)`;
+      }
+      return;
+    }
+
     const cs = window.getComputedStyle(stage);
     const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
     const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
