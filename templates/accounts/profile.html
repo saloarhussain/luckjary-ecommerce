@@ -3,7 +3,7 @@
 
 {% block content %}
 <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
-    
+
     <!-- User Profile Header Banner -->
     <div class="bg-white border border-[#E8DFD0] rounded-sm p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div class="flex items-center space-x-4">
@@ -11,33 +11,123 @@
                 {{ user.first_name|first|default:user.email|first|upper }}
             </div>
             <div>
-                <div class="flex items-center space-x-2">
+                <div class="flex items-center flex-wrap gap-2">
                     <h1 class="font-serif text-2xl font-light text-neutral-900">{{ user.get_full_name|default:user.username }}</h1>
                     {% if user.is_email_verified %}
-                    <span class="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full flex items-center">
+                    <span class="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full inline-flex items-center">
                         <svg class="w-3 h-3 mr-0.5 inline" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
                         Verified Client
                     </span>
                     {% else %}
                     <span class="text-[10px] font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
-                        Pending Verification
+                        Email Unverified
                     </span>
                     {% endif %}
                 </div>
-                <p class="text-xs text-neutral-500 font-mono">{{ user.email }}</p>
-                <p class="text-[11px] text-gold-700 font-medium mt-0.5">✦ Member of Luckjary Privé Haute Joaillerie Club</p>
+                <p class="text-xs text-neutral-500 font-mono">{{ user.email }}{% if user.phone_number %} • {{ user.phone_number }}{% endif %}</p>
+                <p class="text-[11px] text-gold-700 font-medium mt-0.5">✦ Member since {{ user.created_at|date:"M Y" }}</p>
             </div>
         </div>
 
-        <div class="flex items-center space-x-3">
-            <a href="{% url 'accounts:addresses' %}" class="btn-outline-gold px-4 py-2 text-xs font-semibold rounded-sm">
+        <div class="flex flex-wrap items-center gap-3">
+            {% if not user.is_email_verified %}
+            <form method="POST" action="{% url 'accounts:resend_verification' %}">
+                {% csrf_token %}
+                <input type="hidden" name="email" value="{{ user.email }}">
+                <button type="submit" class="px-4 py-2 bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold rounded-sm hover:bg-amber-100 transition cursor-pointer" style="text-decoration: none;">
+                    Resend Verification Email
+                </button>
+            </form>
+            {% endif %}
+            <a href="{% url 'accounts:addresses' %}" class="btn-outline-gold px-4 py-2 text-xs font-semibold rounded-sm" style="text-decoration: none;">
                 Manage Saved Addresses ({{ addresses.count }})
             </a>
             {% if user.is_staff %}
-            <a href="{% url 'orders:oms_dashboard' %}" class="bg-neutral-900 text-white px-4 py-2 text-xs uppercase font-display tracking-wider font-semibold rounded-sm hover:bg-neutral-800">
+            <a href="{% url 'orders:oms_dashboard' %}" class="bg-neutral-900 text-white px-4 py-2 text-xs uppercase font-display tracking-wider font-semibold rounded-sm hover:bg-neutral-800" style="text-decoration: none;">
                 Staff OMS Portal &rarr;
             </a>
             {% endif %}
+            <a href="{% url 'accounts:logout' %}" class="px-4 py-2 border border-neutral-300 text-neutral-700 hover:border-red-400 hover:text-red-700 text-xs font-semibold rounded-sm transition" style="text-decoration: none;">
+                Sign Out
+            </a>
+        </div>
+    </div>
+
+    <!-- Account Management: Profile Details & Security -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Edit Profile & Preferences -->
+        <div class="bg-white border border-[#E8DFD0] rounded-sm p-6 sm:p-8 shadow-sm space-y-5">
+            <div class="pb-3 border-b border-neutral-100">
+                <span class="text-xs font-display tracking-[0.25em] text-[#C5A059] uppercase font-bold">Profile Settings</span>
+                <h2 class="font-serif text-2xl text-neutral-900 mt-1">Personal Details &amp; Preferences</h2>
+            </div>
+
+            <form method="POST" action="{% url 'accounts:profile' %}" class="space-y-4 text-xs">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_profile">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-neutral-700 font-semibold mb-1 uppercase tracking-wider text-[11px]">First Name *</label>
+                        <input type="text" name="first_name" required value="{{ user.first_name }}" class="w-full p-2.5 border border-neutral-300 rounded focus:outline-none focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-neutral-700 font-semibold mb-1 uppercase tracking-wider text-[11px]">Last Name</label>
+                        <input type="text" name="last_name" value="{{ user.last_name }}" class="w-full p-2.5 border border-neutral-300 rounded focus:outline-none focus:border-gold-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-neutral-700 font-semibold mb-1 uppercase tracking-wider text-[11px]">Email Address</label>
+                        <input type="email" value="{{ user.email }}" disabled class="w-full p-2.5 border border-neutral-200 bg-neutral-50 text-neutral-500 rounded font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-neutral-700 font-semibold mb-1 uppercase tracking-wider text-[11px]">Mobile Number</label>
+                        <input type="tel" name="phone_number" value="{{ user.phone_number|default:'' }}" placeholder="+91 98765 43210" class="w-full p-2.5 border border-neutral-300 rounded focus:outline-none focus:border-gold-500">
+                    </div>
+                </div>
+
+                <label class="flex items-center space-x-2 cursor-pointer pt-1">
+                    <input type="checkbox" name="newsletter_subscribed" {% if user.newsletter_subscribed %}checked{% endif %} class="text-[#C5A059] rounded focus:ring-[#C5A059]">
+                    <span class="text-neutral-700">Receive private collection previews and atelier invitations</span>
+                </label>
+
+                <button type="submit" class="btn-gold px-6 py-2.5 text-xs uppercase font-display tracking-widest font-semibold rounded-sm cursor-pointer" style="text-decoration: none;">
+                    Save Profile Changes
+                </button>
+            </form>
+        </div>
+
+        <!-- Change Password -->
+        <div class="bg-white border border-[#E8DFD0] rounded-sm p-6 sm:p-8 shadow-sm space-y-5">
+            <div class="pb-3 border-b border-neutral-100">
+                <span class="text-xs font-display tracking-[0.25em] text-[#C5A059] uppercase font-bold">Account Security</span>
+                <h2 class="font-serif text-2xl text-neutral-900 mt-1">Change Password</h2>
+            </div>
+
+            <form method="POST" action="{% url 'accounts:password_change' %}" class="space-y-4 text-xs">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-neutral-700 font-semibold mb-1 uppercase tracking-wider text-[11px]">Current Password *</label>
+                    <input type="password" name="old_password" required autocomplete="current-password" placeholder="••••••••" class="w-full p-2.5 border border-neutral-300 rounded focus:outline-none focus:border-gold-500">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-neutral-700 font-semibold mb-1 uppercase tracking-wider text-[11px]">New Password *</label>
+                        <input type="password" name="new_password1" required minlength="6" autocomplete="new-password" placeholder="••••••••" class="w-full p-2.5 border border-neutral-300 rounded focus:outline-none focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-neutral-700 font-semibold mb-1 uppercase tracking-wider text-[11px]">Confirm New Password *</label>
+                        <input type="password" name="new_password2" required minlength="6" autocomplete="new-password" placeholder="••••••••" class="w-full p-2.5 border border-neutral-300 rounded focus:outline-none focus:border-gold-500">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-outline-gold px-6 py-2.5 text-xs uppercase font-display tracking-widest font-semibold rounded-sm cursor-pointer" style="text-decoration: none;">
+                    Update Password
+                </button>
+            </form>
         </div>
     </div>
 
@@ -46,9 +136,9 @@
         <div class="flex items-center justify-between pb-4 border-b border-neutral-100">
             <div>
                 <span class="text-xs font-display tracking-[0.25em] text-[#C5A059] uppercase font-bold">Client History</span>
-                <h2 class="font-serif text-2xl text-neutral-900 mt-1">Your Commission History</h2>
+                <h2 class="font-serif text-2xl text-neutral-900 mt-1">Your Order History</h2>
             </div>
-            <a href="{% url 'catalog:product_list' %}" class="text-xs text-gold-700 font-semibold hover:underline">
+            <a href="{% url 'catalog:product_list' %}" class="text-xs text-gold-700 font-semibold" style="text-decoration: none;">
                 Explore More Fine Jewelry &rarr;
             </a>
         </div>
@@ -71,14 +161,16 @@
                     </div>
 
                     <p class="text-xs text-neutral-500">
-                        Commissioned on {{ ord.created_at|date:"F d, Y" }} • Total: <strong class="text-neutral-900 font-serif font-bold text-sm">${{ ord.total_amount }}</strong>
+                        Placed on {{ ord.created_at|date:"F d, Y" }} • Total: <strong class="text-neutral-900 font-serif font-bold text-sm">${{ ord.total_amount }}</strong>
                     </p>
 
                     <!-- Mini Item Previews -->
                     <div class="flex items-center space-x-2 pt-1">
                         {% for item in ord.items.all|slice:":3" %}
                         <div class="flex items-center space-x-1.5 bg-[#FAF9F6] border border-neutral-200 rounded px-2 py-1 text-[11px] text-neutral-700">
+                            {% if item.product_image %}
                             <img src="{{ item.product_image }}" alt="{{ item.product_name }}" class="w-5 h-5 rounded object-cover">
+                            {% endif %}
                             <span class="truncate max-w-[140px]">{{ item.product_name }}</span>
                         </div>
                         {% endfor %}
@@ -87,10 +179,10 @@
 
                 <!-- Action Links -->
                 <div class="flex items-center space-x-3">
-                    <a href="{% url 'orders:order_tracking_direct' ord.order_number %}" class="btn-gold px-4 py-2 text-xs uppercase font-display tracking-wider font-semibold rounded-sm">
+                    <a href="{% url 'orders:order_tracking_direct' ord.order_number %}" class="btn-gold px-4 py-2 text-xs uppercase font-display tracking-wider font-semibold rounded-sm" style="text-decoration: none;">
                         Track Live Status
                     </a>
-                    <a href="{% url 'orders:order_detail' ord.order_number %}" class="btn-outline-gold px-4 py-2 text-xs font-semibold rounded-sm">
+                    <a href="{% url 'orders:order_detail' ord.order_number %}" class="btn-outline-gold px-4 py-2 text-xs font-semibold rounded-sm" style="text-decoration: none;">
                         View Receipt
                     </a>
                 </div>
@@ -101,7 +193,7 @@
         <div class="text-center py-12 text-neutral-400 space-y-3">
             <svg class="w-12 h-12 mx-auto text-neutral-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
             <p class="text-xs text-neutral-600 font-serif text-base">You haven't placed any jewelry orders yet.</p>
-            <a href="{% url 'catalog:product_list' %}" class="btn-gold inline-block px-6 py-2.5 text-xs uppercase font-display tracking-widest font-semibold rounded-sm">
+            <a href="{% url 'catalog:product_list' %}" class="btn-gold inline-block px-6 py-2.5 text-xs uppercase font-display tracking-widest font-semibold rounded-sm" style="text-decoration: none;">
                 Begin Exploring Heirlooms
             </a>
         </div>
@@ -112,7 +204,7 @@
     <div class="bg-white border border-[#E8DFD0] rounded-sm p-6 sm:p-8 shadow-sm space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-neutral-100">
             <h3 class="font-display text-xs uppercase tracking-widest font-bold text-neutral-900">Saved Shipping Destinations</h3>
-            <a href="{% url 'accounts:addresses' %}" class="text-xs text-gold-700 font-semibold hover:underline">+ Add / Edit Addresses</a>
+            <a href="{% url 'accounts:addresses' %}" class="text-xs text-gold-700 font-semibold" style="text-decoration: none;">+ Add / Edit Addresses</a>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

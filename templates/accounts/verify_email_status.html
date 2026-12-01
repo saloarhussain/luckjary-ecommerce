@@ -13,15 +13,15 @@
             <span class="text-xs font-display tracking-[0.25em] text-emerald-700 uppercase font-bold">Email Verified</span>
             <h1 class="font-serif text-3xl text-neutral-900 font-light">Welcome to Luckjary Privé</h1>
             <p class="text-xs text-neutral-600">
-                Your email address has been successfully verified. Your client vault is now fully active.
+                Your email address has been verified. Your client account is now active.
             </p>
         </div>
 
         <div class="pt-4 space-y-3">
-            <a href="{% url 'accounts:profile' %}" class="w-full btn-gold block py-3 text-xs uppercase font-display tracking-widest font-semibold rounded-sm">
+            <a href="{% url 'accounts:profile' %}" class="w-full btn-gold block py-3 text-xs uppercase font-display tracking-widest font-semibold rounded-sm" style="text-decoration: none;">
                 Enter Client Vault &rarr;
             </a>
-            <a href="{% url 'catalog:product_list' %}" class="w-full btn-outline-gold block py-3 text-xs uppercase font-display tracking-widest font-semibold rounded-sm">
+            <a href="{% url 'catalog:product_list' %}" class="w-full btn-outline-gold block py-3 text-xs uppercase font-display tracking-widest font-semibold rounded-sm" style="text-decoration: none;">
                 Explore The Collections
             </a>
         </div>
@@ -34,12 +34,22 @@
             <span class="text-xs font-display tracking-[0.25em] text-red-700 uppercase font-bold">Verification Error</span>
             <h1 class="font-serif text-3xl text-neutral-900 font-light">Link Invalid or Expired</h1>
             <p class="text-xs text-neutral-600">
-                The verification token is either invalid or has expired. Please log in or request a new verification link.
+                The verification token is either invalid or has expired. Request a fresh verification email below or sign in.
             </p>
         </div>
 
-        <div class="pt-4">
-            <a href="{% url 'accounts:login' %}" class="btn-gold inline-block px-6 py-2.5 text-xs uppercase font-display tracking-widest font-semibold rounded-sm">
+        {% if expired_email %}
+        <form method="POST" action="{% url 'accounts:resend_verification' %}" class="pt-2">
+            {% csrf_token %}
+            <input type="hidden" name="email" value="{{ expired_email }}">
+            <button type="submit" class="w-full btn-gold py-2.5 text-xs uppercase font-display tracking-widest font-semibold rounded-sm cursor-pointer" style="text-decoration: none;">
+                Send Fresh Verification Email
+            </button>
+        </form>
+        {% endif %}
+
+        <div class="pt-2">
+            <a href="{% url 'accounts:login' %}" class="btn-outline-gold inline-block px-6 py-2.5 text-xs uppercase font-display tracking-widest font-semibold rounded-sm" style="text-decoration: none;">
                 Go to Sign In
             </a>
         </div>

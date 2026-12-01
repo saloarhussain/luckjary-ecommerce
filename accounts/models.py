@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+import datetime
 import uuid
 from django.utils import timezone
 
@@ -29,7 +30,13 @@ class CustomUser(AbstractUser):
     def verify_email(self):
         self.is_email_verified = True
         self.email_verification_token = None
-        self.save(update_fields=['is_email_verified', 'email_verification_token'])
+        self.verification_token_created_at = None
+        self.save(update_fields=['is_email_verified', 'email_verification_token', 'verification_token_created_at'])
+
+    def is_verification_token_valid(self, max_age_hours=48):
+        if not self.email_verification_token or not self.verification_token_created_at:
+            return False
+        return (timezone.now() - self.verification_token_created_at) <= datetime.timedelta(hours=max_age_hours)
 
     class Meta:
         verbose_name = "Customer"

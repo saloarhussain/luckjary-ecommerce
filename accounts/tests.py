@@ -1,5 +1,10 @@
 from django.test import TestCase, Client
+from django.core import mail
+from django.core.cache import cache
 from django.urls import reverse
+from django.utils import timezone
+import datetime
+import re
 from .models import CustomUser, Address
 from orders.models import Order
 
@@ -98,3 +103,158 @@ class UserAuthenticationTests(TestCase):
         self.assertTrue(created_user.is_email_verified)
         order.refresh_from_db()
         self.assertEqual(order.user, created_user)
+
+    def test_login_has_no_demo_box_and_prevents_open_redirect(self):
+        login_page = self.client.get(reverse('accounts:login'))
+        self.assertEqual(login_page.status_code, 200)
+        self.assertNotContains(login_page, 'Demo Accounts Available')
+        self.assertNotContains(login_page, 'admin12345')
+        self.assertContains(login_page, reverse('accounts:password_reset'))
+
+        resp = self.client.post(reverse('accounts:login'), {
+            'email': 'eleanor@luckjary.com',
+            'password': 'Password123!',
+            'next': 'https://evil.example.com/phish',
+        })
+        self.assertRedirects(resp, reverse('accounts:profile'))
+
+    def test_profile_update_and_password_change(self):
+        self.client.force_login(self.user)
+        resp = self.client.post(reverse('accounts:profile'), {
+            'action': 'update_profile',
+            'first_name': 'Eleanor-Updated',
+            'last_name': 'Sterling',
+            'phone_number': '+91 9876543210',
+        })
+        self.assertRedirects(resp, reverse('accounts:profile'))
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, 'Eleanor-Updated')
+        self.assertEqual(self.user.last_name, 'Sterling')
+        self.assertEqual(self.user.phone_number, '+91 9876543210')
+        self.assertFalse(self.user.newsletter_subscribed)
+
+        pw_resp = self.client.post(reverse('accounts:password_change'), {
+            'old_password': 'Password123!',
+            'new_password1': 'NewSecurePass2026!',
+            'new_password2': 'NewSecurePass2026!',
+        })
+        self.assertRedirects(pw_resp, reverse('accounts:profile'))
+        self.client.logout()
+
+        relogin = self.client.post(reverse('accounts:login'), {
+            'email': 'eleanor@luckjary.com',
+            'password': 'NewSecurePass2026!',
+        })
+        self.assertRedirects(relogin, reverse('accounts:profile'))
+
+    def test_password_reset_flow_end_to_end(self):
+        mail.outbox.clear()
+        reset_resp = self.client.post(reverse('accounts:password_reset'), {
+            'email': 'eleanor@luckjary.com',
+        })
+        self.assertRedirects(reset_resp, reverse('accounts:password_reset_done'))
+        self.assertEqual(len(mail.outbox), 1)
+
+        body = mail.outbox[0].body
+        match = re.search(r'/accounts/password-reset/[^/\s]+/[^/\s]+/', body)
+        self.assertIsNotNone(match)
+
+        confirm_url = match.group(0)
+        get_confirm = self.client.get(confirm_url, follow=True)
+        self.assertEqual(get_confirm.status_code, 200)
+
+        post_confirm = self.client.post(get_confirm.request['PATH_INFO'], {
+            'new_password1': 'ResetPass2026!',
+            'new_password2': 'ResetPass2026!',
+        })
+        self.assertRedirects(post_confirm, reverse('accounts:password_reset_complete'))
+
+        login_resp = self.client.post(reverse('accounts:login'), {
+            'email': 'eleanor@luckjary.com',
+            'password': 'ResetPass2026!',
+        })
+        self.assertRedirects(login_resp, reverse('accounts:profile'))
+
+    def test_verification_expiry_and_resend_without_demo_link(self):
+        cache.clear()
+        mail.outbox.clear()
+        reg_resp = self.client.post(reverse('accounts:register'), {
+            'first_name': 'Aria',
+            'last_name': 'Sen',
+            'email': 'aria.sen@example.com',
+            'password': 'StrongPassword2026!',
+            'password_confirm': 'StrongPassword2026!',
+        })
+        self.assertRedirects(reg_resp, reverse('accounts:verify_email_sent'))
+        self.assertEqual(len(mail.outbox), 1)
+
+        sent_page = self.client.get(reverse('accounts:verify_email_sent'))
+        self.assertNotContains(sent_page, 'Immediate Verification Link')
+        self.assertNotContains(sent_page, 'Verify Email Now')
+
+        new_user = CustomUser.objects.get(email='aria.sen@example.com')
+        old_token = new_user.email_verification_token
+        new_user.verification_token_created_at = timezone.now() - datetime.timedelta(hours=72)
+        new_user.save(update_fields=['verification_token_created_at'])
+
+        expired_resp = self.client.get(reverse('accounts:verify_email', kwargs={'token': old_token}))
+        self.assertEqual(expired_resp.status_code, 200)
+        self.assertContains(expired_resp, 'Link Invalid or Expired')
+        new_user.refresh_from_db()
+        self.assertFalse(new_user.is_email_verified)
+
+        resend_resp = self.client.post(reverse('accounts:resend_verification'), {
+            'email': 'aria.sen@example.com',
+        })
+        self.assertRedirects(resend_resp, reverse('accounts:verify_email_sent'))
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_address_edit_and_set_default(self):
+        self.client.force_login(self.user)
+        a1 = Address.objects.create(
+            user=self.user,
+            full_name='Addr One',
+            phone_number='9811111111',
+            street_address='10 MG Road',
+            city='Mumbai',
+            state_province='MH',
+            postal_code='400001',
+            country='India',
+            is_default=True,
+        )
+        a2 = Address.objects.create(
+            user=self.user,
+            full_name='Addr Two',
+            phone_number='9822222222',
+            street_address='20 Park Street',
+            city='Kolkata',
+            state_province='WB',
+            postal_code='700016',
+            country='India',
+            is_default=False,
+        )
+
+        self.client.post(reverse('accounts:addresses'), {
+            'action': 'set_default',
+            'address_id': a2.id,
+        })
+        a1.refresh_from_db()
+        a2.refresh_from_db()
+        self.assertFalse(a1.is_default)
+        self.assertTrue(a2.is_default)
+
+        self.client.post(reverse('accounts:addresses'), {
+            'action': 'edit',
+            'address_id': a2.id,
+            'full_name': 'Addr Two Edited',
+            'phone_number': '9833333333',
+            'street_address': '25 Park Street',
+            'city': 'Kolkata',
+            'state_province': 'WB',
+            'postal_code': '700016',
+            'country': 'India',
+            'is_default': 'on',
+        })
+        a2.refresh_from_db()
+        self.assertEqual(a2.full_name, 'Addr Two Edited')
+        self.assertEqual(a2.street_address, '25 Park Street')
