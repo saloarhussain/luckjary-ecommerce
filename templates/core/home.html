@@ -1306,7 +1306,20 @@
         }
       }
 
-      if (sc.min_height !== undefined && sc.min_height !== null && sc.min_height !== '') {
+      if (sc.height_unit === 'vh' && sc.min_height_vh !== undefined && sc.min_height_vh !== null && sc.min_height_vh !== '') {
+        var mhVh = parseInt(sc.min_height_vh, 10);
+        if (!isNaN(mhVh) && (mhVh > 0 || isOverrideScope)) {
+          var mhVhVal = mhVh > 0 ? (mhVh + 'vh') : '0px';
+          if (key === 'hero') out.push('#hero-slider-root, #hero-slider-root .hero-slide { min-height: ' + mhVhVal + ' !important; }');
+          else if (key === 'carousel') out.push('#silver-carousel > div > .grid > div:first-child { min-height: ' + mhVhVal + ' !important; }');
+          else if (key === 'bento') out.push('#bento-grid > div > a { min-height: ' + mhVhVal + ' !important; }');
+          else if (key === 'wrapped') out.push('#wrapped > div { min-height: ' + mhVhVal + ' !important; }');
+          else if (key === 'price_and_personalised') out.push('#personalised-atelier > div > a { min-height: ' + mhVhVal + ' !important; }');
+          else if (key === 'trust_guarantees') out.push('#trust-guarantees > div { min-height: ' + mhVhVal + ' !important; }');
+          else if (key === 'vault_atelier') out.push('#vault-plan > div > a { min-height: ' + mhVhVal + ' !important; }');
+          else if (key === 'concierge') out.push('#concierge-inquiry > div { min-height: ' + mhVhVal + ' !important; }');
+        }
+      } else if (sc.min_height !== undefined && sc.min_height !== null && sc.min_height !== '') {
         var mh = parseInt(sc.min_height, 10);
         if (!isNaN(mh) && (mh > 0 || isOverrideScope)) {
           var mhVal = mh > 0 ? (mh + 'px') : '0px';
@@ -1394,7 +1407,20 @@
         }
       }
       var decls = [];
-      if (typeof cs.height === 'number' && (cs.height > 0 || isOverrideScope)) {
+      if (cs.height_unit === 'vh' && typeof cs.height_vh === 'number' && (cs.height_vh > 0 || isOverrideScope)) {
+        if (cs.height_vh > 0) {
+          var chVh = Math.max(10, Math.min(100, Math.round(cs.height_vh)));
+          decls.push('height: ' + chVh + 'vh !important; min-height: ' + chVh + 'vh !important; flex: 0 0 auto !important;');
+          if (cardKey.indexOf('wrapped.items.') === 0) {
+            out.push(cSel + ' > img { height: ' + chVh + 'vh !important; aspect-ratio: auto !important; object-fit: cover; }');
+          }
+        } else if (isOverrideScope) {
+          decls.push('height: auto !important; min-height: 0px !important; flex: 1 1 0% !important;');
+          if (cardKey.indexOf('wrapped.items.') === 0) {
+            out.push(cSel + ' > img { height: auto !important; aspect-ratio: 1 / 1 !important; }');
+          }
+        }
+      } else if (typeof cs.height === 'number' && (cs.height > 0 || isOverrideScope)) {
         if (cs.height > 0) {
           var ch = Math.max(80, Math.min(900, Math.round(cs.height)));
           decls.push('height: ' + ch + 'px !important; min-height: ' + ch + 'px !important; flex: 0 0 auto !important;');
@@ -2053,7 +2079,9 @@
           : (hoveredCardKey.indexOf('price_and_personalised.') === 0 && cs.col_span
             ? cs.col_span + '/12 cols'
             : (cs.width_pct ? cs.width_pct + '%' : Math.round(rect.width) + 'px'));
-        var hBadge = cs.height > 0 ? cs.height + 'px' : Math.round(rect.height) + 'px';
+        var hBadge = (cs.height_unit === 'vh' && cs.height_vh > 0)
+          ? (cs.height_vh + 'vh')
+          : (cs.height > 0 ? cs.height + 'px' : Math.round(rect.height) + 'px');
 
         cardBar.innerHTML =
           '<span class="hp-mono" style="font-size:10px;color:#e5b976;font-weight:700;text-transform:uppercase;padding:0 3px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(shortLabel) + '</span>' +
@@ -2156,7 +2184,9 @@
         sectionBar.style.left = Math.round(sbLeft) + 'px';
         sectionBar.style.top = Math.round(sbTop) + 'px';
 
-        var mhLabel = sc.min_height > 0 ? sc.min_height + 'px' : Math.round(rect.height) + 'px (Auto)';
+        var mhLabel = (sc.height_unit === 'vh' && sc.min_height_vh > 0)
+          ? (sc.min_height_vh + 'vh')
+          : (sc.min_height > 0 ? sc.min_height + 'px' : Math.round(rect.height) + 'px (Auto)');
         resizeHandle.innerHTML = '<span class="hp-mono">⋮⋮ Resize · ' + mhLabel + '</span>';
         resizeHandle.style.display = 'inline-flex';
         var rhW = resizeHandle.offsetWidth || 150;
@@ -2635,8 +2665,22 @@
               '</div>'
             ) : '') +
             '<div style="margin-bottom:9px;">' +
-              '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:#9ca3af;">Min Height (0 = Auto)</span><span id="hpSlMhLbl" class="hp-mono" style="color:#10b981;">' + (sc.min_height > 0 ? sc.min_height + 'px' : 'Auto') + '</span></div>' +
-              '<input id="hpSlMhRange" type="range" min="0" max="820" step="10" value="' + (sc.min_height || 0) + '" style="width:100%;accent-color:#10b981;cursor:pointer;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:4px;">' +
+                '<span style="color:#9ca3af;">Height Mode</span>' +
+                '<div style="display:flex;gap:4px;">' +
+                  ['px', 'vh'].map(function (u) {
+                    var uAct = (sc.height_unit || 'px') === u;
+                    return '<button type="button" data-hp-sl-hu="' + u + '" class="hp-mono" style="padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid ' + (uAct ? '#10b981' : '#21242d') + ';background:' + (uAct ? '#10b981' : '#07080a') + ';color:' + (uAct ? '#07080a' : '#e5e5e5') + ';">' + (u === 'vh' ? '% Screen (vh)' : 'Fixed (px)') + '</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+              ((sc.height_unit || 'px') === 'vh' ? (
+                '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:#9ca3af;">Screen Height %</span><span id="hpSlMhVhLbl" class="hp-mono" style="color:#10b981;">' + (sc.min_height_vh || 52) + 'vh</span></div>' +
+                '<input id="hpSlMhVhRange" type="range" min="15" max="100" step="1" value="' + (sc.min_height_vh || 52) + '" style="width:100%;accent-color:#10b981;cursor:pointer;">'
+              ) : (
+                '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:#9ca3af;">Min Height (0 = Auto)</span><span id="hpSlMhLbl" class="hp-mono" style="color:#10b981;">' + (sc.min_height > 0 ? sc.min_height + 'px' : 'Auto') + '</span></div>' +
+                '<input id="hpSlMhRange" type="range" min="0" max="820" step="10" value="' + (sc.min_height || 0) + '" style="width:100%;accent-color:#10b981;cursor:pointer;">'
+              )) +
             '</div>' +
             '<div style="margin-bottom:9px;">' +
               '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;"><span style="color:#9ca3af;">Vertical Padding</span><span id="hpSlPyLbl" class="hp-mono" style="color:#10b981;">' + (sc.pad_y || 0) + 'px</span></div>' +
@@ -2691,6 +2735,23 @@
           if (mwR) mwR.addEventListener('input', function () {
             document.getElementById('hpSlMwLbl').textContent = mwR.value + 'px';
             emitFieldUpdate(getSectionLayoutPath(sk, 'max_width'), parseInt(mwR.value, 10));
+          });
+          popover.querySelectorAll('[data-hp-sl-hu]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var u = b.getAttribute('data-hp-sl-hu');
+              emitFieldUpdate(getSectionLayoutPath(sk, 'height_unit'), u);
+              if (u === 'vh' && !sc.min_height_vh) {
+                emitFieldUpdate(getSectionLayoutPath(sk, 'min_height_vh'), 52);
+              }
+              openPopover('section-layout');
+            });
+          });
+          var mhVhR = document.getElementById('hpSlMhVhRange');
+          if (mhVhR) mhVhR.addEventListener('input', function () {
+            var v = parseInt(mhVhR.value, 10);
+            document.getElementById('hpSlMhVhLbl').textContent = v + 'vh';
+            emitFieldUpdate(getSectionLayoutPath(sk, 'min_height_vh'), v);
+            positionSectionChrome();
           });
           var mhR = document.getElementById('hpSlMhRange');
           if (mhR) mhR.addEventListener('input', function () {
@@ -2774,9 +2835,26 @@
               '</div></div>';
           }
 
+          var chUnit = cs.height_unit || 'px';
+          var chVhVal = typeof cs.height_vh === 'number' ? cs.height_vh : 45;
           html += '<div style="margin-bottom:8px;">' +
-            '<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label style="' + labelStyle + 'margin:0;">Height (px)</label><span id="hpCsHLbl" class="hp-mono" style="font-size:10px;color:#10b981;">' + (chVal > 0 ? chVal + 'px' : 'Auto') + '</span></div>' +
-            '<input id="hpCsHRange" type="range" min="0" max="900" step="10" value="' + chVal + '" style="width:100%;accent-color:#10b981;"></div>';
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+              '<label style="' + labelStyle + 'margin:0;">Height Mode</label>' +
+              '<div style="display:flex;gap:4px;">' +
+                ['px', 'vh'].map(function (u) {
+                  var act = chUnit === u;
+                  return '<button type="button" data-hp-cs-hu="' + u + '" class="hp-mono" style="padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid ' + (act ? '#10b981' : '#21242d') + ';background:' + (act ? '#10b981' : '#171920') + ';color:' + (act ? '#07080a' : '#e5e5e5') + ';">' + (u === 'vh' ? '% Screen (vh)' : 'Fixed (px)') + '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+            (chUnit === 'vh' ? (
+              '<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label style="' + labelStyle + 'margin:0;">Screen Height %</label><span id="hpCsHVhLbl" class="hp-mono" style="font-size:10px;color:#10b981;">' + chVhVal + 'vh</span></div>' +
+              '<input id="hpCsHVhRange" type="range" min="10" max="100" step="1" value="' + chVhVal + '" style="width:100%;accent-color:#10b981;">'
+            ) : (
+              '<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label style="' + labelStyle + 'margin:0;">Height (px)</label><span id="hpCsHLbl" class="hp-mono" style="font-size:10px;color:#10b981;">' + (chVal > 0 ? chVal + 'px' : 'Auto') + '</span></div>' +
+              '<input id="hpCsHRange" type="range" min="0" max="900" step="10" value="' + chVal + '" style="width:100%;accent-color:#10b981;">'
+            )) +
+            '</div>';
 
           html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">' +
             '<div><div style="display:flex;justify-content:space-between;margin-bottom:2px;"><label style="' + labelStyle + 'margin:0;">Padding</label><span id="hpCsPadLbl" class="hp-mono" style="font-size:10px;color:#10b981;">' + (padVal >= 0 ? padVal + 'px' : 'Default') + '</span></div>' +
@@ -2834,6 +2912,21 @@
               openPopover('card-size');
               setTimeout(positionCardChrome, 20);
             });
+          });
+          popover.querySelectorAll('[data-hp-cs-hu]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var u = b.getAttribute('data-hp-cs-hu');
+              saveCardStyle(ck, u === 'vh' ? { height_unit: 'vh', height_vh: chVhVal } : { height_unit: 'px' });
+              openPopover('card-size');
+              setTimeout(function () { positionCardChrome(); positionSectionChrome(); }, 20);
+            });
+          });
+          var hVhR = document.getElementById('hpCsHVhRange');
+          if (hVhR) hVhR.addEventListener('input', function () {
+            var v = parseInt(hVhR.value, 10);
+            document.getElementById('hpCsHVhLbl').textContent = v + 'vh';
+            saveCardStyle(ck, { height_unit: 'vh', height_vh: v });
+            setTimeout(function () { positionCardChrome(); positionSectionChrome(); }, 20);
           });
           var hR = document.getElementById('hpCsHRange');
           if (hR) hR.addEventListener('input', function () {

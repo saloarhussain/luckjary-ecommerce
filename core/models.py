@@ -764,6 +764,10 @@ class StorefrontThemeSettings(models.Model):
                 out['max_width'] = _clamp(raw_sec['max_width'], 320, 1680, sec_def['max_width'])
             if 'min_height' in raw_sec and raw_sec['min_height'] not in (None, ''):
                 out['min_height'] = _clamp(raw_sec['min_height'], 0, 820, sec_def['min_height'])
+            if raw_sec.get('height_unit') in ('px', 'vh'):
+                out['height_unit'] = raw_sec['height_unit']
+            if 'min_height_vh' in raw_sec and raw_sec['min_height_vh'] not in (None, ''):
+                out['min_height_vh'] = _clamp(raw_sec['min_height_vh'], 0, 100, 50)
             if 'pad_y' in raw_sec and raw_sec['pad_y'] not in (None, ''):
                 out['pad_y'] = _clamp(raw_sec['pad_y'], 0, 96, sec_def['pad_y'])
             if 'radius' in raw_sec and raw_sec['radius'] not in (None, ''):
@@ -788,6 +792,14 @@ class StorefrontThemeSettings(models.Model):
                 sc['width_mode'] = sec_def['width_mode']
             sc['max_width'] = _clamp(sc.get('max_width'), 900, 1680, sec_def['max_width'])
             sc['min_height'] = _clamp(sc.get('min_height'), 0, 820, sec_def['min_height'])
+            if saved_sc.get('height_unit') in ('px', 'vh'):
+                sc['height_unit'] = saved_sc['height_unit']
+            else:
+                sc.pop('height_unit', None)
+            if 'min_height_vh' in saved_sc and saved_sc.get('min_height_vh') not in (None, ''):
+                sc['min_height_vh'] = _clamp(saved_sc.get('min_height_vh'), 0, 100, 50)
+            else:
+                sc.pop('min_height_vh', None)
             sc['pad_y'] = _clamp(sc.get('pad_y'), 0, 96, sec_def['pad_y'])
             sc['radius'] = _clamp(sc.get('radius'), 0, 36, sec_def['radius'])
             if 'columns' in sec_def:
@@ -859,6 +871,10 @@ class StorefrontThemeSettings(models.Model):
                 c_entry['col_span'] = _clamp(cs['col_span'], 2, 12, 6)
             if 'height' in cs and cs['height'] not in (None, ''):
                 c_entry['height'] = _clamp(cs['height'], 0, 900, 0)
+            if cs.get('height_unit') in ('px', 'vh'):
+                c_entry['height_unit'] = cs['height_unit']
+            if 'height_vh' in cs and cs['height_vh'] not in (None, ''):
+                c_entry['height_vh'] = _clamp(cs['height_vh'], 0, 100, 45)
             if 'pad' in cs and cs['pad'] not in (None, ''):
                 c_entry['pad'] = _clamp(cs['pad'], 0, 64, 24)
             if 'radius' in cs and cs['radius'] not in (None, ''):

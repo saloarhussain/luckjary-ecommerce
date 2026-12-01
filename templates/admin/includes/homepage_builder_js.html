@@ -36,7 +36,12 @@
         { value: 'boxed', label: 'Boxed Container' },
       ]},
       { path: `layout.sections.${secKey}.max_width`, label: 'Box Max Width', type: 'range', min: 320, max: 1680, step: 20, default: 1440, suffix: 'px', responsive: true },
-      { path: `layout.sections.${secKey}.min_height`, label: 'Min Height (0 = Auto)', type: 'range', min: 0, max: 820, step: 10, default: o.defaultHeight ?? 0, suffix: 'px', responsive: true },
+      { path: `layout.sections.${secKey}.height_unit`, label: 'Height Unit', type: 'select', responsive: true, options: [
+        { value: 'px', label: 'Fixed Pixels (px)' },
+        { value: 'vh', label: 'Screen Height % (vh)' },
+      ]},
+      { path: `layout.sections.${secKey}.min_height`, label: 'Min Height (0 = Auto)', type: 'range', min: 0, max: 820, step: 10, default: o.defaultHeight ?? 0, suffix: 'px', responsive: true, showWhenHeightUnit: 'px' },
+      { path: `layout.sections.${secKey}.min_height_vh`, label: 'Screen Height % (vh)', type: 'range', min: 15, max: 100, step: 1, default: 52, suffix: 'vh', responsive: true, showWhenHeightUnit: 'vh' },
       { path: `layout.sections.${secKey}.pad_y`, label: 'Vertical Padding', type: 'range', min: 0, max: 96, step: 4, default: o.defaultPadY ?? 0, suffix: 'px', responsive: true },
       { path: `layout.sections.${secKey}.radius`, label: 'Corner Radius', type: 'range', min: 0, max: 36, step: 2, default: o.defaultRadius ?? 12, suffix: 'px', responsive: true },
     ];
@@ -883,7 +888,7 @@
     if (path.endsWith('.image_url')) {
       const thumb = document.querySelector(`[data-hp-thumb="${path}"]`);
       if (thumb) thumb.src = value;
-    } else if (/^[^.]+\.enabled$/.test(path)) {
+    } else if (/^[^.]+\.enabled$/.test(path) || path.endsWith('.height_unit')) {
       renderHomepageBuilder();
     }
     markHpUnsaved();
@@ -1039,6 +1044,11 @@
   };
 
   function renderHpFieldHTML(field) {
+    if (field.showWhenHeightUnit) {
+      const unitPath = field.path.replace(/\.(min_height|min_height_vh)$/, '.height_unit');
+      const curUnit = getHpResponsiveVal(unitPath) || 'px';
+      if (curUnit !== field.showWhenHeightUnit) return '';
+    }
     const isResp = !!field.responsive;
     const effectivePath = isResp ? getHpResponsivePath(field.path) : field.path;
     const isOverridden = isResp && isHpResponsiveOverridden(field.path);
@@ -1483,13 +1493,11 @@
       }
       const rangeValEl = document.querySelector(`[data-hp-range-val="${path}"]`);
       if (rangeValEl) {
-        rangeValEl.textContent = `${value}px`;
+        rangeValEl.textContent = path.endsWith('_vh') ? `${value}vh` : `${value}px`;
       }
-      if (path === 'layout.section_order' || /^[^.]+\.enabled$/.test(path) || path.indexOf('.responsive.') !== -1) {
-        if (path === 'layout.section_order' || /^[^.]+\.enabled$/.test(path)) {
-          renderHomepageBuilder();
-          window.pushHomepageLivePreview();
-        }
+      if (path === 'layout.section_order' || /^[^.]+\.enabled$/.test(path) || path.endsWith('.height_unit')) {
+        renderHomepageBuilder();
+        window.pushHomepageLivePreview();
       }
       if (path.endsWith('.image_url')) {
         const thumb = document.querySelector(`[data-hp-thumb="${path}"]`);

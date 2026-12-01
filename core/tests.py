@@ -469,6 +469,8 @@ class HomepageLayoutResizeTests(TestCase):
                     'sections': {
                         'bento': {
                             'min_height': 480,
+                            'height_unit': 'vh',
+                            'min_height_vh': 52,
                             'pad_y': 0,
                             'responsive': {
                                 'tablet': {'min_height': 360, 'pad_y': 12},
@@ -486,6 +488,8 @@ class HomepageLayoutResizeTests(TestCase):
                     'card_styles': {
                         'bento.left': {
                             'height': 480,
+                            'height_unit': 'vh',
+                            'height_vh': 50,
                             'responsive': {
                                 'tablet': {'height': 340},
                                 'mobile': {'height': 220, 'pad': 12},
@@ -514,9 +518,13 @@ class HomepageLayoutResizeTests(TestCase):
         self.assertEqual(layout['section_gap_tablet'], 24)
         self.assertEqual(layout['section_gap_mobile'], 16)
         self.assertEqual(layout['sections']['bento']['min_height'], 480)
+        self.assertEqual(layout['sections']['bento']['height_unit'], 'vh')
+        self.assertEqual(layout['sections']['bento']['min_height_vh'], 52)
         self.assertEqual(layout['sections']['bento']['responsive']['tablet']['min_height'], 360)
         self.assertEqual(layout['sections']['bento']['responsive']['mobile']['min_height'], 240)
         self.assertEqual(layout['sections']['wrapped']['responsive']['mobile']['columns'], 2)
+        self.assertEqual(layout['card_styles']['bento.left']['height_unit'], 'vh')
+        self.assertEqual(layout['card_styles']['bento.left']['height_vh'], 50)
         self.assertEqual(layout['card_styles']['bento.left']['responsive']['mobile']['height'], 220)
         self.assertEqual(layout['element_styles']['hero.slides.0.title']['responsive']['mobile']['font_size'], 26)
 
