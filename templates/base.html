@@ -1,15 +1,19 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="{{ site_settings.general.site_language|default:'en' }}" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <!-- Dynamic SEO Meta Tags -->
-    <title>{% block title %}{{ meta_title|default:"Luckjary | Handcrafted 925 Sterling Silver Jewellery & Certified Stones" }}{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}{{ meta_description|default:'Discover handcrafted 925 sterling silver jewelry at Luckjary. Explore sterling silver rings, necklaces, bracelets, and earrings treated with rhodium anti-tarnish finish.' }}{% endblock %}">
+    <title>{% block title %}{{ meta_title|default:site_name|default:"Luckjary" }}{% if not meta_title and site_tagline %} | {{ site_tagline }}{% endif %}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ meta_description|default:site_tagline|default:'Discover handcrafted 925 sterling silver jewelry at Luckjary. Explore sterling silver rings, necklaces, bracelets, and earrings treated with rhodium anti-tarnish finish.' }}{% endblock %}">
     <meta name="keywords" content="{% block meta_keywords %}silver jewelry, 925 sterling silver, silver rings, silver necklaces, silver earrings, silver bracelets, anti-tarnish silver, Luckjary{% endblock %}">
+    {% if site_settings.reading.discourage_search_engines %}
+    <meta name="robots" content="noindex, nofollow">
+    {% else %}
     <meta name="robots" content="index, follow">
+    {% endif %}
     <link rel="canonical" href="{{ request.build_absolute_uri }}">
 
     <!-- Open Graph / Facebook -->

@@ -481,6 +481,86 @@ class StorefrontThemeSettings(models.Model):
         },
     }
 
+    DEFAULT_SITE_SETTINGS = {
+        'general': {
+            'site_title': 'Luckjary',
+            'site_tagline': 'Pure 925 Sterling Silver Jewellery',
+            'wordpress_address': 'https://www.luckjary.com',
+            'site_address': 'https://www.luckjary.com',
+            'admin_email': 'concierge@luckjary.com',
+            'anyone_can_register': True,
+            'new_user_default_role': 'subscriber',
+            'site_language': 'en-US',
+            'timezone': 'Asia/Kolkata',
+            'date_format': 'F j, Y',
+            'date_format_custom': 'F j, Y',
+            'time_format': 'g:i a',
+            'time_format_custom': 'g:i a',
+            'week_starts_on': 'Monday',
+        },
+        'writing': {
+            'default_post_category': 'Uncategorized',
+            'default_post_format': 'standard',
+            'mail_server': 'mail.example.com',
+            'mail_port': 110,
+            'mail_login_name': '',
+            'mail_password': '',
+            'default_mail_category': 'Uncategorized',
+            'update_services': 'http://rpc.pingomatic.com/',
+        },
+        'reading': {
+            'homepage_displays': 'latest_posts',
+            'homepage_page': 'Home',
+            'posts_page': 'Journal',
+            'posts_per_page': 10,
+            'feeds_show_most_recent': 10,
+            'feed_include': 'full_text',
+            'discourage_search_engines': False,
+        },
+        'discussion': {
+            'attempt_notify_blogs': True,
+            'allow_link_notifications': True,
+            'allow_comments_on_new_posts': True,
+            'require_name_email': True,
+            'require_login_to_comment': False,
+            'auto_close_comments': False,
+            'auto_close_days': 14,
+            'show_comments_cookies_opt_in': True,
+            'enable_threaded_comments': True,
+            'threaded_depth': 5,
+            'break_comments_into_pages': False,
+            'comments_per_page': 50,
+            'comments_page_display': 'last',
+            'comments_order': 'asc',
+            'email_on_comment': True,
+            'email_on_moderation': True,
+            'manual_approval_required': False,
+            'prior_approved_auto_approve': True,
+            'moderation_max_links': 2,
+            'moderation_keys': '',
+            'disallowed_keys': '',
+            'show_avatars': True,
+            'avatar_max_rating': 'G',
+            'default_avatar': 'mystery',
+        },
+        'media': {
+            'thumbnail_width': 150,
+            'thumbnail_height': 150,
+            'thumbnail_crop': True,
+            'medium_max_width': 300,
+            'medium_max_height': 300,
+            'large_max_width': 1024,
+            'large_max_height': 1024,
+            'organize_uploads_by_month_year': True,
+        },
+        'permalinks': {
+            'permalink_structure': 'post_name',
+            'custom_structure': '/%postname%/',
+            'category_base': '/category/',
+            'tag_base': '/tag/',
+        },
+    }
+
     class Meta:
         verbose_name = "Storefront Theme Customize"
         verbose_name_plural = "Storefront Theme Customize"
@@ -736,6 +816,94 @@ class StorefrontThemeSettings(models.Model):
         saved = (self.design_tokens_json or {}).get('homepage_content')
         return self.merge_homepage_content(saved)
 
+    @classmethod
+    def merge_site_settings(cls, saved_val):
+        """Merge persisted site settings with strict defaults, enums, and bounds."""
+        saved = saved_val if isinstance(saved_val, dict) else {}
+        merged = {}
+        for section, defaults in cls.DEFAULT_SITE_SETTINGS.items():
+            sec_saved = saved.get(section) if isinstance(saved.get(section), dict) else {}
+            sec_out = {}
+            for key, dv in defaults.items():
+                sv = sec_saved.get(key, dv)
+                if isinstance(dv, bool):
+                    if isinstance(sv, bool):
+                        sec_out[key] = sv
+                    elif isinstance(sv, str):
+                        sec_out[key] = sv.strip().lower() in ('1', 'true', 'yes', 'on')
+                    else:
+                        sec_out[key] = dv
+                elif isinstance(dv, int):
+                    if isinstance(sv, bool):
+                        sec_out[key] = dv
+                    else:
+                        try:
+                            sec_out[key] = int(sv)
+                        except (TypeError, ValueError):
+                            sec_out[key] = dv
+                else:
+                    sec_out[key] = dv if sv is None else str(sv).strip()[:2000]
+            merged[section] = sec_out
+
+        def _clamp(val, lo, hi, fallback):
+            return max(lo, min(hi, val if isinstance(val, int) else fallback))
+
+        # Enum & range sanitization
+        g = merged['general']
+        if g['new_user_default_role'] not in ('subscriber', 'contributor', 'author', 'editor', 'administrator'):
+            g['new_user_default_role'] = 'subscriber'
+        if not g['site_title']:
+            g['site_title'] = cls.DEFAULT_SITE_SETTINGS['general']['site_title']
+        if g['week_starts_on'] not in ('Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'):
+            g['week_starts_on'] = 'Monday'
+
+        w = merged['writing']
+        if w['default_post_format'] not in ('standard', 'aside', 'chat', 'gallery', 'link', 'image', 'quote', 'status', 'video', 'audio'):
+            w['default_post_format'] = 'standard'
+        w['mail_port'] = _clamp(w['mail_port'], 1, 65535, 110)
+
+        r = merged['reading']
+        if r['homepage_displays'] not in ('latest_posts', 'static_page'):
+            r['homepage_displays'] = 'latest_posts'
+        r['posts_per_page'] = _clamp(r['posts_per_page'], 1, 100, 10)
+        r['feeds_show_most_recent'] = _clamp(r['feeds_show_most_recent'], 1, 100, 10)
+        if r['feed_include'] not in ('full_text', 'excerpt'):
+            r['feed_include'] = 'full_text'
+
+        d = merged['discussion']
+        d['auto_close_days'] = _clamp(d['auto_close_days'], 1, 3650, 14)
+        d['threaded_depth'] = _clamp(d['threaded_depth'], 2, 10, 5)
+        d['comments_per_page'] = _clamp(d['comments_per_page'], 1, 500, 50)
+        if d['comments_page_display'] not in ('last', 'first'):
+            d['comments_page_display'] = 'last'
+        if d['comments_order'] not in ('asc', 'desc'):
+            d['comments_order'] = 'asc'
+        d['moderation_max_links'] = _clamp(d['moderation_max_links'], 0, 100, 2)
+        if d['avatar_max_rating'] not in ('G', 'PG', 'R', 'X'):
+            d['avatar_max_rating'] = 'G'
+        if d['default_avatar'] not in ('mystery', 'blank', 'gravatar_default', 'identicon', 'wavatar', 'monsterid', 'retro', 'robohash'):
+            d['default_avatar'] = 'mystery'
+
+        m = merged['media']
+        m['thumbnail_width'] = _clamp(m['thumbnail_width'], 0, 4000, 150)
+        m['thumbnail_height'] = _clamp(m['thumbnail_height'], 0, 4000, 150)
+        m['medium_max_width'] = _clamp(m['medium_max_width'], 0, 6000, 300)
+        m['medium_max_height'] = _clamp(m['medium_max_height'], 0, 6000, 300)
+        m['large_max_width'] = _clamp(m['large_max_width'], 0, 8000, 1024)
+        m['large_max_height'] = _clamp(m['large_max_height'], 0, 8000, 1024)
+
+        p = merged['permalinks']
+        if p['permalink_structure'] not in ('plain', 'day_and_name', 'month_and_name', 'numeric', 'post_name', 'custom'):
+            p['permalink_structure'] = 'post_name'
+        if not p['custom_structure']:
+            p['custom_structure'] = '/%postname%/'
+
+        return merged
+
+    def get_site_settings(self):
+        saved = (self.design_tokens_json or {}).get('site_settings')
+        return self.merge_site_settings(saved)
+
     def to_dict(self):
         tokens = dict(self.design_tokens_json or {})
         tokens.pop('spotlight_bento', None)
@@ -743,6 +911,7 @@ class StorefrontThemeSettings(models.Model):
         tokens.pop('price_cards', None)
         tokens.pop('personalised_section', None)
         tokens.pop('homepage_content', None)
+        tokens.pop('site_settings', None)
         return {
             'hero_video_enabled': self.hero_video_enabled,
             'hero_video_mode': self.hero_video_mode,
@@ -769,5 +938,6 @@ class StorefrontThemeSettings(models.Model):
             'price_cards': self.get_price_cards(),
             'personalised_section': self.get_personalised_section(),
             'homepage_content': self.get_homepage_content(),
+            'site_settings': self.get_site_settings(),
             'design_tokens': tokens,
         }

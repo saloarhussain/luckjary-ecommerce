@@ -455,3 +455,160 @@ class HomepageLayoutResizeTests(TestCase):
         self.assertContains(editor_resp, 'redoHomepageChange()')
         self.assertContains(editor_resp, 'moveHpSectionOrder')
         self.assertContains(editor_resp, 'resetHomepageLayout')
+
+
+class DashboardSiteSettingsTests(TestCase):
+    def setUp(self):
+        self.superuser = CustomUser.objects.create_superuser(
+            username='settings_admin',
+            email='settings_admin@luckjary.com',
+            password='AdminPassword123!',
+        )
+
+    def test_site_settings_defaults_and_sanitization(self):
+        theme = StorefrontThemeSettings.get_solo()
+        ss = theme.get_site_settings()
+        self.assertEqual(ss['general']['site_title'], 'Luckjary')
+        self.assertTrue(ss['general']['anyone_can_register'])
+        self.assertEqual(ss['writing']['default_post_format'], 'standard')
+        self.assertEqual(ss['reading']['posts_per_page'], 10)
+        self.assertFalse(ss['reading']['discourage_search_engines'])
+        self.assertEqual(ss['discussion']['moderation_max_links'], 2)
+        self.assertEqual(ss['media']['thumbnail_width'], 150)
+        self.assertEqual(ss['media']['large_max_width'], 1024)
+        self.assertEqual(ss['permalinks']['permalink_structure'], 'post_name')
+
+        merged = StorefrontThemeSettings.merge_site_settings({
+            'general': {'new_user_default_role': 'invalid_role', 'week_starts_on': 'Funday'},
+            'writing': {'default_post_format': 'hologram', 'mail_port': 99999},
+            'reading': {'posts_per_page': 500, 'feed_include': 'invalid'},
+            'discussion': {'threaded_depth': 99, 'avatar_max_rating': 'ZZ', 'default_avatar': 'alien'},
+            'media': {'thumbnail_width': -10, 'large_max_height': 99999},
+            'permalinks': {'permalink_structure': 'unknown'},
+        })
+        self.assertEqual(merged['general']['new_user_default_role'], 'subscriber')
+        self.assertEqual(merged['general']['week_starts_on'], 'Monday')
+        self.assertEqual(merged['writing']['default_post_format'], 'standard')
+        self.assertEqual(merged['writing']['mail_port'], 65535)
+        self.assertEqual(merged['reading']['posts_per_page'], 100)
+        self.assertEqual(merged['reading']['feed_include'], 'full_text')
+        self.assertEqual(merged['discussion']['threaded_depth'], 10)
+        self.assertEqual(merged['discussion']['avatar_max_rating'], 'G')
+        self.assertEqual(merged['discussion']['default_avatar'], 'mystery')
+        self.assertEqual(merged['media']['thumbnail_width'], 0)
+        self.assertEqual(merged['media']['large_max_height'], 8000)
+        self.assertEqual(merged['permalinks']['permalink_structure'], 'post_name')
+
+    def test_site_settings_api_requires_admin_and_persists_all_sections(self):
+        anon_resp = self.client.get(reverse('admin_site_settings'))
+        self.assertEqual(anon_resp.status_code, 302)
+
+        self.client.force_login(self.superuser)
+
+        # Save General section
+        resp_g = self.client.post(
+            reverse('admin_site_settings'),
+            data=json.dumps({
+                'section': 'general',
+                'data': {
+                    'site_title': 'Luckjary Atelier',
+                    'site_tagline': 'Bespoke Fine Silver',
+                    'anyone_can_register': False,
+                    'new_user_default_role': 'editor',
+                    'site_language': 'en-IN',
+                    'timezone': 'Asia/Kolkata',
+                },
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp_g.status_code, 200)
+        self.assertEqual(resp_g.json()['site_settings']['general']['site_title'], 'Luckjary Atelier')
+        self.assertFalse(resp_g.json()['site_settings']['general']['anyone_can_register'])
+
+        # Save Reading, Media, Permalinks together
+        resp_multi = self.client.post(
+            reverse('admin_site_settings'),
+            data=json.dumps({
+                'site_settings': {
+                    'reading': {'discourage_search_engines': True, 'posts_per_page': 12},
+                    'media': {'thumbnail_width': 180, 'thumbnail_height': 180, 'organize_uploads_by_month_year': False},
+                    'permalinks': {'permalink_structure': 'custom', 'custom_structure': '/%category%/%postname%/'},
+                }
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp_multi.status_code, 200)
+        saved = resp_multi.json()['site_settings']
+        self.assertTrue(saved['reading']['discourage_search_engines'])
+        self.assertEqual(saved['media']['thumbnail_width'], 180)
+        self.assertFalse(saved['media']['organize_uploads_by_month_year'])
+        self.assertEqual(saved['permalinks']['custom_structure'], '/%category%/%postname%/')
+
+        # Ensure saving design_tokens via theme_customize preserves site_settings
+        theme_resp = self.client.post(
+            reverse('admin_theme_customize'),
+            data=json.dumps({'design_tokens': {'accent': '#cca55a'}}),
+            content_type='application/json',
+        )
+        self.assertEqual(theme_resp.status_code, 200)
+        self.assertEqual(theme_resp.json()['settings']['site_settings']['general']['site_title'], 'Luckjary Atelier')
+
+        # Reset single section
+        reset_resp = self.client.post(
+            reverse('admin_site_settings'),
+            data=json.dumps({'action': 'reset', 'section': 'media'}),
+            content_type='application/json',
+        )
+        self.assertEqual(reset_resp.status_code, 200)
+        self.assertEqual(reset_resp.json()['site_settings']['media']['thumbnail_width'], 150)
+        self.assertEqual(reset_resp.json()['site_settings']['general']['site_title'], 'Luckjary Atelier')
+
+    def test_site_settings_live_effects_and_dashboard_render(self):
+        self.client.force_login(self.superuser)
+
+        # Dashboard renders all 6 tabs and controls
+        dash_resp = self.client.get(reverse('admin:orders_order_changelist'))
+        self.assertEqual(dash_resp.status_code, 200)
+        for tab_id in ('tab-btn-general', 'tab-btn-writing', 'tab-btn-reading', 'tab-btn-discussion', 'tab-btn-media', 'tab-btn-permalinks'):
+            self.assertContains(dash_resp, tab_id)
+        self.assertContains(dash_resp, 'ss-general-site_title')
+        self.assertContains(dash_resp, 'ss-writing-update_services')
+        self.assertContains(dash_resp, 'ss-reading-discourage_search_engines')
+        self.assertContains(dash_resp, 'ss-discussion-disallowed_keys')
+        self.assertContains(dash_resp, 'ss-media-organize_uploads_by_month_year')
+        self.assertContains(dash_resp, 'ss-permalinks-custom_structure')
+
+        # Enable noindex & disable registration
+        self.client.post(
+            reverse('admin_site_settings'),
+            data=json.dumps({
+                'site_settings': {
+                    'general': {'site_language': 'en-IN', 'anyone_can_register': False},
+                    'reading': {'discourage_search_engines': True},
+                }
+            }),
+            content_type='application/json',
+        )
+
+        home_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertContains(home_resp, '<html lang="en-IN"')
+        self.assertContains(home_resp, '<meta name="robots" content="noindex, nofollow">')
+
+        robots_resp = self.client.get(reverse('core:robots_txt'))
+        self.assertEqual(robots_resp.status_code, 200)
+        self.assertContains(robots_resp, 'Disallow: /')
+
+        self.client.logout()
+        reg_resp = self.client.get(reverse('accounts:register'))
+        self.assertEqual(reg_resp.status_code, 200)
+        self.assertContains(reg_resp, 'Open Registration Disabled')
+        post_reg = self.client.post(reverse('accounts:register'), {
+            'first_name': 'Test',
+            'last_name': 'User',
+            'email': 'blocked@example.com',
+            'password': 'password123',
+            'password_confirm': 'password123',
+        })
+        self.assertEqual(post_reg.status_code, 200)
+        self.assertFalse(CustomUser.objects.filter(email='blocked@example.com').exists())

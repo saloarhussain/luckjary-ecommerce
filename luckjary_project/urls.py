@@ -6,6 +6,7 @@ from django.http import HttpResponseRedirect, JsonResponse
 from core.views import (
     set_currency,
     admin_theme_customize_api,
+    admin_site_settings_api,
     admin_homepage_editor_view,
     admin_hero_video_upload_init,
     admin_hero_video_upload_chunk,
@@ -46,6 +47,7 @@ admin.site.index = atelier_admin_index
 urlpatterns = [
     path('admin/api/live-telemetry/', admin.site.admin_view(admin_live_telemetry_api), name='admin_live_telemetry'),
     path('admin/api/theme-customize/', admin.site.admin_view(admin_theme_customize_api), name='admin_theme_customize'),
+    path('admin/api/site-settings/', admin.site.admin_view(admin_site_settings_api), name='admin_site_settings'),
     path('admin/api/theme-customize/upload-init/', admin.site.admin_view(admin_hero_video_upload_init), name='admin_hero_video_upload_init'),
     path('admin/api/theme-customize/upload-chunk/', admin.site.admin_view(admin_hero_video_upload_chunk), name='admin_hero_video_upload_chunk'),
     path('admin/api/theme-customize/upload-complete/', admin.site.admin_view(admin_hero_video_upload_complete), name='admin_hero_video_upload_complete'),

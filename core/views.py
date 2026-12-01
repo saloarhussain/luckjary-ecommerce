@@ -162,7 +162,14 @@ def wishlist_view(request):
     })
 
 def robots_txt(request):
-    content = "User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /oms/\nDisallow: /checkout/\nDisallow: /accounts/\n\nSitemap: https://www.luckjary.com/sitemap.xml\n"
+    try:
+        site_settings = StorefrontThemeSettings.get_solo().get_site_settings()
+        if (site_settings.get('reading') or {}).get('discourage_search_engines'):
+            return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")
+        site_url = ((site_settings.get('general') or {}).get('site_address') or 'https://www.luckjary.com').rstrip('/')
+    except Exception:
+        site_url = 'https://www.luckjary.com'
+    content = f"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /oms/\nDisallow: /checkout/\nDisallow: /accounts/\n\nSitemap: {site_url}/sitemap.xml\n"
     return HttpResponse(content, content_type="text/plain")
 
 def sitemap_xml(request):
@@ -274,7 +281,7 @@ def _apply_theme_payload(theme, payload, preserve_video_urls=False):
 
     existing_tokens = dict(theme.design_tokens_json or {})
     if 'design_tokens' in payload and isinstance(payload['design_tokens'], dict):
-        preserved_keys = ('spotlight_bento', 'hero_pin_on_scroll', 'price_cards', 'personalised_section', 'homepage_content')
+        preserved_keys = ('spotlight_bento', 'hero_pin_on_scroll', 'price_cards', 'personalised_section', 'homepage_content', 'site_settings')
         preserved = {k: existing_tokens[k] for k in preserved_keys if k in existing_tokens}
         existing_tokens = {**dict(payload['design_tokens']), **preserved}
 
@@ -639,5 +646,59 @@ def serve_site_image(request, image_key):
     resp = HttpResponse(bytes(asset.data), content_type=asset.content_type or 'image/webp')
     resp['Cache-Control'] = 'public, max-age=86400'
     return resp
+
+
+@require_http_methods(["GET", "POST"])
+def admin_site_settings_api(request):
+    """Read, update, or reset dashboard Site Settings (General, Writing, Reading, Discussion, Media, Permalinks)."""
+    theme = StorefrontThemeSettings.get_solo()
+
+    if request.method == 'GET':
+        return JsonResponse({'status': 'ok', 'site_settings': theme.get_site_settings()})
+
+    try:
+        payload = json.loads(request.body.decode('utf-8') or '{}')
+    except json.JSONDecodeError:
+        return JsonResponse({'status': 'error', 'message': 'Invalid JSON payload.'}, status=400)
+
+    tokens = dict(theme.design_tokens_json or {})
+    current = theme.get_site_settings()
+    action = payload.get('action')
+
+    if action == 'reset':
+        section = payload.get('section')
+        if section and section in StorefrontThemeSettings.DEFAULT_SITE_SETTINGS:
+            current[section] = dict(StorefrontThemeSettings.DEFAULT_SITE_SETTINGS[section])
+            msg = f"{section.title()} settings reset to defaults."
+        else:
+            current = StorefrontThemeSettings.merge_site_settings({})
+            msg = "All site settings reset to defaults."
+        tokens['site_settings'] = current
+        theme.design_tokens_json = tokens
+        theme.save()
+        return JsonResponse({'status': 'ok', 'message': msg, 'site_settings': theme.get_site_settings()})
+
+    incoming = payload.get('site_settings')
+    section = payload.get('section')
+    section_data = payload.get('data')
+
+    if isinstance(incoming, dict):
+        for sec_key, sec_vals in incoming.items():
+            if sec_key in current and isinstance(sec_vals, dict):
+                current[sec_key] = {**current[sec_key], **sec_vals}
+    elif section in current and isinstance(section_data, dict):
+        current[section] = {**current[section], **section_data}
+    else:
+        return JsonResponse({'status': 'error', 'message': 'Missing site_settings or section payload.'}, status=400)
+
+    merged = StorefrontThemeSettings.merge_site_settings(current)
+    tokens['site_settings'] = merged
+    theme.design_tokens_json = tokens
+    theme.save()
+    return JsonResponse({
+        'status': 'ok',
+        'message': 'Dashboard settings saved successfully.',
+        'site_settings': theme.get_site_settings(),
+    })
 
 

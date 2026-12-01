@@ -10,6 +10,12 @@
             <p class="text-xs text-neutral-500 font-light">Enjoy bespoke concierge service, real-time order tracking, and private collection previews.</p>
         </div>
 
+        {% if registration_disabled %}
+        <div class="p-4 rounded border border-amber-200 bg-amber-50 text-amber-900 text-xs text-center space-y-2">
+            <p class="font-semibold">Open Registration Disabled</p>
+            <p class="text-amber-800">User registration is currently closed in General Settings. Please contact the Atelier concierge for an invitation.</p>
+        </div>
+        {% else %}
         <form method="POST" action="{% url 'accounts:register' %}" class="space-y-4 text-xs">
             {% csrf_token %}
             <div class="grid grid-cols-2 gap-3">
@@ -48,6 +54,7 @@
                 Create Account &rarr;
             </button>
         </form>
+        {% endif %}
 
         <div class="text-center pt-2 text-xs text-neutral-500">
             <span>Already have an account?</span>

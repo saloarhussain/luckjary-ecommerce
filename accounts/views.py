@@ -13,6 +13,23 @@ def register_view(request):
     if request.user.is_authenticated:
         return redirect('accounts:profile')
 
+    registration_open = True
+    try:
+        from core.models import StorefrontThemeSettings
+        site_settings = StorefrontThemeSettings.get_solo().get_site_settings()
+        registration_open = bool((site_settings.get('general') or {}).get('anyone_can_register', True))
+    except Exception:
+        registration_open = True
+
+    if not registration_open:
+        if request.method == 'POST':
+            messages.error(request, "Public user registration is currently closed by the site administrator.")
+        return render(request, 'accounts/register.html', {
+            'registration_disabled': True,
+            'meta_title': 'Registration Closed | Luckjary',
+            'meta_description': 'New member registration is currently closed.',
+        })
+
     if request.method == 'POST':
         first_name = request.POST.get('first_name', '').strip()
         last_name = request.POST.get('last_name', '').strip()

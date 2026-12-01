@@ -107,11 +107,18 @@ class OrderAdmin(admin.ModelAdmin):
     def changelist_view(self, request, extra_context=None):
         from core.telemetry import get_order_counts, serialize_order_summary
         from core.models import StorefrontThemeSettings
+        from catalog.models import Category
         extra_context = extra_context or {}
         orders_qs = self.get_queryset(request).order_by('-created_at')
+        theme_solo = StorefrontThemeSettings.get_solo()
         extra_context['order_counts'] = get_order_counts()
         extra_context['orders_list'] = [serialize_order_summary(o) for o in orders_qs[:100]]
-        extra_context['storefront_theme'] = StorefrontThemeSettings.get_solo().to_dict()
+        extra_context['storefront_theme'] = theme_solo.to_dict()
+        extra_context['site_settings'] = theme_solo.get_site_settings()
+        try:
+            extra_context['site_categories'] = list(Category.objects.values_list('name', flat=True))
+        except Exception:
+            extra_context['site_categories'] = []
         extra_context['active_nav'] = 'orders'
         return super().changelist_view(request, extra_context=extra_context)
 

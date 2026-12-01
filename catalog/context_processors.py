@@ -49,6 +49,22 @@ def catalog_context(request):
 
     active_currency = SUPPORTED_CURRENCIES[currency_code]
 
+    site_settings = None
+    homepage_content = None
+    try:
+        from core.models import StorefrontThemeSettings
+        theme_solo = StorefrontThemeSettings.get_solo()
+        site_settings = theme_solo.get_site_settings()
+        if not (hasattr(request, 'path') and request.path.startswith('/admin/')):
+            homepage_content = theme_solo.get_homepage_content()
+    except Exception:
+        site_settings = None
+        homepage_content = None
+
+    general_cfg = (site_settings or {}).get('general') or {}
+    site_name = general_cfg.get('site_title') or 'Luckjary'
+    site_tagline = general_cfg.get('site_tagline') or 'Pure 925 Sterling Silver Jewellery'
+
     # For admin requests, skip storefront categories/materials/collections; provide live sidebar counts for HTML pages
     if hasattr(request, 'path') and request.path.startswith('/admin/'):
         is_api = '/api/' in request.path or request.headers.get('x-requested-with') == 'XMLHttpRequest'
@@ -74,8 +90,9 @@ def catalog_context(request):
 
         return {
             'wishlist_count': 0,
-            'site_name': 'Luckjary',
-            'site_tagline': 'Pure 925 Sterling Silver Jewellery',
+            'site_name': site_name,
+            'site_tagline': site_tagline,
+            'site_settings': site_settings,
             'active_metal': 'silver',
             'currency_code': currency_code,
             'currency_symbol': active_currency['symbol'],
@@ -86,20 +103,14 @@ def catalog_context(request):
             'open_inquiries_count': open_inquiries_count,
         }
 
-    homepage_content = None
-    try:
-        from core.models import StorefrontThemeSettings
-        homepage_content = StorefrontThemeSettings.get_solo().get_homepage_content()
-    except Exception:
-        homepage_content = None
-
     return {
         'nav_categories': Category.objects.all(),
         'nav_materials': Material.objects.all()[:6],
         'nav_collections': Collection.objects.filter(is_active=True)[:4],
         'wishlist_count': len(wishlist),
-        'site_name': 'Luckjary',
-        'site_tagline': 'Pure 925 Sterling Silver Jewellery',
+        'site_name': site_name,
+        'site_tagline': site_tagline,
+        'site_settings': site_settings,
         'active_metal': 'silver',
         'currency_code': currency_code,
         'currency_symbol': active_currency['symbol'],
