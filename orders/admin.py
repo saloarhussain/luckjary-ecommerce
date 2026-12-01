@@ -1,10 +1,15 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.http import JsonResponse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.urls import path, reverse
 import json
 from .models import Order, OrderItem, OrderStatusUpdate, Coupon
+from .shiprocket import (
+    ShiprocketError,
+    fetch_shiprocket_tracking,
+    sync_order_to_shiprocket,
+)
 
 class OrderItemInline(admin.TabularInline):
     model = OrderItem
@@ -91,7 +96,13 @@ class OrderAdmin(admin.ModelAdmin):
     list_filter = ('status', 'payment_status', 'carrier', 'gift_wrapping', 'created_at')
     search_fields = ('order_number', 'full_name', 'email', 'tracking_number', 'shipping_street', 'shipping_city')
     inlines = [OrderItemInline, OrderStatusUpdateInline]
-    actions = ['mark_as_processing', 'mark_as_shipped', 'mark_as_delivered']
+    actions = [
+        'dispatch_via_shiprocket',
+        'sync_shiprocket_tracking',
+        'mark_as_processing',
+        'mark_as_shipped',
+        'mark_as_delivered',
+    ]
 
     def get_queryset(self, request):
         return super().get_queryset(request).select_related('user').prefetch_related('items')
@@ -149,6 +160,10 @@ class OrderAdmin(admin.ModelAdmin):
                 self.mark_as_processing(request, qs)
             elif action == 'mark_delivered':
                 self.mark_as_delivered(request, qs)
+            elif action == 'dispatch_shiprocket':
+                self.dispatch_via_shiprocket(request, qs)
+            elif action == 'sync_shiprocket':
+                self.sync_shiprocket_tracking(request, qs)
             elif action == 'archive_orders':
                 qs.update(status='CANCELLED')
                 for order in qs:
@@ -181,6 +196,16 @@ class OrderAdmin(admin.ModelAdmin):
                         ('status', 'payment_status'),
                         ('carrier', 'tracking_number'),
                         ('tracking_url', 'estimated_delivery'),
+                    ),
+                    'classes': ('lux-fieldset', 'lux-logistics-card'),
+                }),
+                ('Shiprocket Automated Logistics', {
+                    'fields': (
+                        ('shiprocket_order_id', 'shiprocket_shipment_id'),
+                        ('shiprocket_awb_code', 'shiprocket_status'),
+                        ('shiprocket_label_url', 'shiprocket_manifest_url'),
+                        'shiprocket_pickup_scheduled_date',
+                        'shiprocket_last_error',
                     ),
                     'classes': ('lux-fieldset', 'lux-logistics-card'),
                 }),
@@ -244,6 +269,14 @@ class OrderAdmin(admin.ModelAdmin):
             'shipping_cost',
             'discount_amount',
             'total_amount',
+            'shiprocket_order_id',
+            'shiprocket_shipment_id',
+            'shiprocket_awb_code',
+            'shiprocket_status',
+            'shiprocket_label_url',
+            'shiprocket_manifest_url',
+            'shiprocket_pickup_scheduled_date',
+            'shiprocket_last_error',
             'created_at',
             'updated_at',
         ]
@@ -440,6 +473,52 @@ class OrderAdmin(admin.ModelAdmin):
     @admin.display(description='Date Placed', ordering='created_at')
     def created_display(self, obj):
         return obj.created_at.strftime('%b %d, %Y • %H:%M')
+
+    @admin.action(description='Auto-Dispatch selected orders via Shiprocket (Create + AWB + Label)')
+    def dispatch_via_shiprocket(self, request, queryset):
+        success_count = 0
+        errors = []
+        for order in queryset:
+            try:
+                sync_order_to_shiprocket(order)
+                success_count += 1
+            except ShiprocketError as exc:
+                errors.append(f"{order.order_number}: {exc}")
+        if success_count:
+            self.message_user(
+                request,
+                f"Successfully synced {success_count} order(s) to Shiprocket.",
+                level=messages.SUCCESS,
+            )
+        if errors:
+            self.message_user(
+                request,
+                "Shiprocket dispatch warnings: " + " | ".join(errors[:5]),
+                level=messages.WARNING,
+            )
+
+    @admin.action(description='Sync live Shiprocket tracking for selected orders')
+    def sync_shiprocket_tracking(self, request, queryset):
+        synced = 0
+        errors = []
+        for order in queryset:
+            try:
+                fetch_shiprocket_tracking(order)
+                synced += 1
+            except ShiprocketError as exc:
+                errors.append(f"{order.order_number}: {exc}")
+        if synced:
+            self.message_user(
+                request,
+                f"Synced live Shiprocket tracking for {synced} order(s).",
+                level=messages.SUCCESS,
+            )
+        if errors:
+            self.message_user(
+                request,
+                "Shiprocket tracking sync warnings: " + " | ".join(errors[:5]),
+                level=messages.WARNING,
+            )
 
     @admin.action(description='Mark selected orders as PROCESSING (In Atelier)')
     def mark_as_processing(self, request, queryset):

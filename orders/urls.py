@@ -23,4 +23,9 @@ urlpatterns = [
 
     # Admin OMS Centralized Dashboard
     path('oms/', views.oms_dashboard, name='oms_dashboard'),
+
+    # Shiprocket Automation & Webhook
+    path('oms/shiprocket/<str:order_number>/', views.shiprocket_order_action, name='shiprocket_order_action'),
+    path('logistics/tracking-updates/', views.shiprocket_webhook, name='logistics_webhook'),
+    path('shiprocket/webhook/', views.shiprocket_webhook, name='shiprocket_webhook'),
 ]

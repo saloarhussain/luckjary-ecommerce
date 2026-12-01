@@ -1,12 +1,32 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
+from django.conf import settings
+from django.core.cache import cache
 from django.http import JsonResponse
+from django.db import OperationalError, ProgrammingError
 from django.db.models import Sum, Count, Q
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from catalog.models import Product
 from accounts.models import Address, CustomUser
-from .models import Order, OrderItem, OrderStatusUpdate, Coupon
+from .models import Order, OrderItem, OrderStatusUpdate, Coupon, ensure_orders_migrated
+from .shiprocket import (
+    ShiprocketError,
+    cancel_shiprocket_order,
+    fetch_shiprocket_tracking,
+    generate_shiprocket_label,
+    generate_shiprocket_manifest,
+    is_shiprocket_configured,
+    process_shiprocket_webhook,
+    sync_order_to_shiprocket,
+)
 import datetime
+import hmac
+import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 # --- Shopping Cart Views ---
 
@@ -208,7 +228,7 @@ def checkout(request):
             status='PENDING',
             payment_status='PAID',
             payment_method=payment_method,
-            carrier='FedEx Luxury Priority Overnight',
+            carrier='Shiprocket Automated Logistics',
             subtotal=subtotal,
             shipping_cost=0.00, # Complimentary luxury shipping
             discount_amount=discount_amount,
@@ -237,8 +257,18 @@ def checkout(request):
             status='PENDING',
             title='Order Confirmed & Security Verified',
             description='Payment successfully authorized via encrypted gateway. Order logged into atelier schedule.',
-            location='Luckjary Security & Vault, New York, NY'
+            location='Luckjary Security & Vault'
         )
+
+        # Automated Shiprocket Dispatch (create order + assign AWB + label + pickup)
+        if getattr(settings, 'SHIPROCKET_AUTO_CREATE', True) and is_shiprocket_configured():
+            try:
+                sync_order_to_shiprocket(order)
+            except Exception as exc:
+                logger.warning("Auto Shiprocket sync failed for %s: %s", order.order_number, exc)
+                if not order.shiprocket_last_error:
+                    order.shiprocket_last_error = str(exc)
+                    order.save(update_fields=['shiprocket_last_error', 'updated_at'])
 
         # Clear cart and coupon from session
         request.session['cart'] = {}
@@ -314,6 +344,23 @@ def order_tracking(request, order_number=None):
         else:
             error_msg = "Please provide both your Order Number and Email address."
 
+    # Optional live Shiprocket tracking refresh (throttled every 120s per order, or forced with ?refresh=1)
+    if (
+        order
+        and order.has_shiprocket_shipment
+        and (order.shiprocket_awb_code or order.tracking_number)
+        and order.status not in ['DELIVERED', 'CANCELLED']
+        and is_shiprocket_configured()
+    ):
+        cache_key = f"sr_track_throttle_{order.order_number}"
+        force_refresh = request.GET.get('refresh') == '1'
+        if force_refresh or not cache.get(cache_key):
+            try:
+                fetch_shiprocket_tracking(order)
+                cache.set(cache_key, True, 120)
+            except Exception as exc:
+                logger.debug("Live Shiprocket tracking refresh skipped for %s: %s", order.order_number, exc)
+
     return render(request, 'orders/order_tracking.html', {
         'order': order,
         'searched': searched,
@@ -358,6 +405,18 @@ def oms_dashboard(request):
 
     # Inventory alerts
     low_inventory_products = Product.objects.filter(inventory__lte=10).order_by('inventory')[:10]
+
+    # Handle Shiprocket action POST from OMS
+    if request.method == 'POST' and request.POST.get('shiprocket_action'):
+        ord_num = request.POST.get('order_number')
+        action = request.POST.get('shiprocket_action')
+        ord_target = get_object_or_404(Order, order_number=ord_num)
+        try:
+            _execute_shiprocket_action(ord_target, action)
+            messages.success(request, f"Shiprocket action '{action}' completed for #{ord_target.order_number}.")
+        except ShiprocketError as exc:
+            messages.error(request, f"Shiprocket error for #{ord_target.order_number}: {exc}")
+        return redirect('orders:oms_dashboard')
 
     # Handle quick status update POST
     if request.method == 'POST' and 'update_order_status' in request.POST:
@@ -415,5 +474,124 @@ def oms_dashboard(request):
         'low_inventory_products': low_inventory_products,
         'selected_status': status_filter,
         'search_q': search_q,
+        'shiprocket_configured': is_shiprocket_configured(),
         'meta_title': 'Centralized OMS Admin Dashboard | Luckjary',
+    })
+
+
+def _execute_shiprocket_action(order, action):
+    """Execute a named Shiprocket fulfillment action on an Order."""
+    if action == 'dispatch':
+        return sync_order_to_shiprocket(order)
+    if action == 'sync_tracking':
+        return fetch_shiprocket_tracking(order)
+    if action == 'generate_label':
+        return {'label_url': generate_shiprocket_label(order)}
+    if action == 'generate_manifest':
+        return {'manifest_url': generate_shiprocket_manifest(order)}
+    if action == 'cancel':
+        return cancel_shiprocket_order(order)
+    raise ShiprocketError(f"Unsupported Shiprocket action: {action}")
+
+
+@user_passes_test(is_staff_check, login_url='accounts:login')
+@require_POST
+def shiprocket_order_action(request, order_number):
+    """Staff endpoint (Admin & OMS) to trigger Shiprocket dispatch, label, tracking, or cancellation."""
+    order = get_object_or_404(Order, order_number=order_number)
+    action = (request.POST.get('action') or '').strip()
+    is_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+    try:
+        result = _execute_shiprocket_action(order, action)
+        order.refresh_from_db()
+        if is_ajax:
+            return JsonResponse({
+                'status': 'ok',
+                'action': action,
+                'order_number': order.order_number,
+                'order_status': order.status,
+                'carrier': order.carrier,
+                'tracking_number': order.tracking_number or '',
+                'tracking_url': order.tracking_url or '',
+                'shiprocket_order_id': order.shiprocket_order_id or '',
+                'shiprocket_shipment_id': order.shiprocket_shipment_id or '',
+                'shiprocket_awb_code': order.shiprocket_awb_code or '',
+                'shiprocket_label_url': order.shiprocket_label_url or '',
+                'shiprocket_manifest_url': order.shiprocket_manifest_url or '',
+                'shiprocket_status': order.shiprocket_status or '',
+                'result': result if isinstance(result, dict) else {},
+            })
+        messages.success(request, f"Shiprocket '{action}' completed for #{order.order_number}.")
+    except ShiprocketError as exc:
+        if is_ajax:
+            return JsonResponse({'status': 'error', 'message': str(exc)}, status=400)
+        messages.error(request, f"Shiprocket error: {exc}")
+
+    next_url = request.POST.get('next') or request.META.get('HTTP_REFERER')
+    if next_url:
+        return redirect(next_url)
+    return redirect('orders:oms_dashboard')
+
+
+@csrf_exempt
+def shiprocket_webhook(request):
+    """
+    Public webhook receiver for real-time Shiprocket tracking scans.
+    Accepts POST tracking payloads (and GET/HEAD health probes) and verifies
+    SHIPROCKET_WEBHOOK_TOKEN (if configured) via X-Api-Key,
+    Authorization Bearer header, or ?token= query parameter.
+    """
+    if request.method in ('GET', 'HEAD'):
+        return JsonResponse({'status': 'ok', 'ready': True})
+    if request.method != 'POST':
+        return JsonResponse({'status': 'error', 'message': 'Method not allowed'}, status=405)
+
+    expected_token = (getattr(settings, 'SHIPROCKET_WEBHOOK_TOKEN', '') or '').strip()
+    if expected_token:
+        provided = (
+            request.headers.get('X-Api-Key')
+            or request.headers.get('X-Shiprocket-Token')
+            or request.GET.get('token')
+            or ''
+        ).strip()
+        if not provided:
+            auth_hdr = (request.headers.get('Authorization') or '').strip()
+            if auth_hdr.lower().startswith('bearer '):
+                provided = auth_hdr[7:].strip()
+        if not provided or not hmac.compare_digest(provided, expected_token):
+            return JsonResponse({'status': 'error', 'message': 'Invalid webhook token'}, status=403)
+
+    raw_body = request.body.decode('utf-8', errors='replace').strip() if request.body else ''
+    if raw_body:
+        try:
+            payload = json.loads(raw_body)
+        except ValueError:
+            if request.POST:
+                payload = request.POST.dict()
+            else:
+                return JsonResponse({'status': 'error', 'message': 'Invalid JSON payload'}, status=400)
+    elif request.POST:
+        payload = request.POST.dict()
+    else:
+        payload = {}
+
+    if not isinstance(payload, dict):
+        payload = {}
+
+    try:
+        order = process_shiprocket_webhook(payload)
+    except (OperationalError, ProgrammingError):
+        ensure_orders_migrated()
+        order = process_shiprocket_webhook(payload)
+
+    if not order:
+        return JsonResponse({'status': 'ok', 'matched': False})
+
+    return JsonResponse({
+        'status': 'ok',
+        'matched': True,
+        'order_number': order.order_number,
+        'order_status': order.status,
+        'shiprocket_status': order.shiprocket_status or '',
     })

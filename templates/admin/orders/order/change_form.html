@@ -642,12 +642,16 @@
               <label class="block text-[11px] font-mono text-neutral-400 uppercase tracking-wider" for="id_carrier">Courier</label>
               <div class="relative">
                 <select class="atelier-select glass-input w-full appearance-none rounded-lg text-xs px-3.5 pr-8 cursor-pointer font-sans" id="id_carrier" name="carrier">
-                  <option value="FedEx Express Overnight" {% if 'Overnight' in original.carrier or 'FedEx' in original.carrier or not original.carrier %}selected{% endif %}>FedEx Express Overnight</option>
-                  <option value="FedEx Standard 2-Day" {% if '2-Day' in original.carrier %}selected{% endif %}>FedEx Standard 2-Day</option>
-                  <option value="DHL Express International" {% if 'DHL' in original.carrier %}selected{% endif %}>DHL Express International</option>
-                  <option value="Ferrari Armored Courier" {% if 'Ferrari' in original.carrier %}selected{% endif %}>Ferrari Armored Courier</option>
-                  <option value="Brink's Global Services" {% if 'Brink' in original.carrier %}selected{% endif %}>Brink's Global Services</option>
-                  <option value="Malca-Amit Luxury Security" {% if 'Malca' in original.carrier %}selected{% endif %}>Malca-Amit Luxury Security</option>
+                  {% if original.carrier and original.carrier not in 'FedEx Express Overnight,FedEx Standard 2-Day,DHL Express International,Ferrari Armored Courier,Brink\'s Global Services,Malca-Amit Luxury Security' %}
+                  <option value="{{ original.carrier }}" selected>{{ original.carrier }}</option>
+                  {% endif %}
+                  <option value="Shiprocket Automated Logistics" {% if original.carrier == 'Shiprocket Automated Logistics' or not original.carrier %}selected{% endif %}>Shiprocket Automated Logistics</option>
+                  <option value="FedEx Express Overnight" {% if original.carrier == 'FedEx Express Overnight' %}selected{% endif %}>FedEx Express Overnight</option>
+                  <option value="FedEx Standard 2-Day" {% if original.carrier == 'FedEx Standard 2-Day' %}selected{% endif %}>FedEx Standard 2-Day</option>
+                  <option value="DHL Express International" {% if original.carrier == 'DHL Express International' %}selected{% endif %}>DHL Express International</option>
+                  <option value="Ferrari Armored Courier" {% if original.carrier == 'Ferrari Armored Courier' %}selected{% endif %}>Ferrari Armored Courier</option>
+                  <option value="Brink's Global Services" {% if original.carrier == "Brink's Global Services" %}selected{% endif %}>Brink's Global Services</option>
+                  <option value="Malca-Amit Luxury Security" {% if original.carrier == 'Malca-Amit Luxury Security' %}selected{% endif %}>Malca-Amit Luxury Security</option>
                 </select>
                 <span class="absolute inset-y-0 right-2.5 flex items-center pointer-events-none text-neutral-400">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
@@ -656,20 +660,26 @@
             </div>
 
             <div class="space-y-1.5">
-              <label class="block text-[11px] font-mono text-neutral-400 uppercase tracking-wider" for="id_tracking_number">Tracking Number</label>
+              <label class="block text-[11px] font-mono text-neutral-400 uppercase tracking-wider" for="id_tracking_number">Tracking / AWB Number</label>
               <div class="flex items-center bg-obsidian-850 border border-obsidian-700/70 rounded-lg overflow-hidden">
-                <input class="bg-transparent border-0 px-3 py-2 text-xs font-mono text-neutral-200 w-full focus:ring-0 select-all" id="id_tracking_number" name="tracking_number" type="text" value="{{ original.tracking_number|default:'FDX-994827104921-USA' }}">
+                <input class="bg-transparent border-0 px-3 py-2 text-xs font-mono text-neutral-200 w-full focus:ring-0 select-all" id="id_tracking_number" name="tracking_number" type="text" placeholder="Auto-filled by Shiprocket AWB" value="{{ original.tracking_number|default:'' }}">
                 <button class="px-3 py-2 text-xs font-mono text-neutral-300 hover:text-white bg-obsidian-800 hover:bg-obsidian-750 transition-colors border-l border-obsidian-700/70 shrink-0 copy-btn cursor-pointer" onclick="copyTrackingCode()" type="button">Copy</button>
               </div>
             </div>
 
             <div class="space-y-1.5">
               <label class="block text-[11px] font-mono text-neutral-400 uppercase tracking-wider" for="id_tracking_url">Tracking Link</label>
-              <a class="flex items-center justify-between nested-surface p-2.5 text-xs font-mono text-neutral-300 hover:text-white hover:border-obsidian-600 transition-all group bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg cursor-pointer" href="{{ original.tracking_url|default:'https://www.fedex.com' }}" target="_blank" rel="noopener noreferrer">
-                <span class="truncate pr-2">Track package on FedEx</span>
+              {% if original.tracking_url %}
+              <a class="flex items-center justify-between nested-surface p-2.5 text-xs font-mono text-neutral-300 hover:text-white hover:border-obsidian-600 transition-all group bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg cursor-pointer" href="{{ original.tracking_url }}" target="_blank" rel="noopener noreferrer" style="text-decoration: none !important;">
+                <span class="truncate pr-2">Track package on {{ original.carrier|default:'Courier' }}</span>
                 <svg class="w-3.5 h-3.5 text-neutral-500 group-hover:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg>
               </a>
-              <input type="hidden" name="tracking_url" id="id_tracking_url" value="{{ original.tracking_url|default:'https://www.fedex.com' }}">
+              {% else %}
+              <div class="nested-surface p-2.5 text-xs font-mono text-neutral-500 bg-obsidian-850/90 border border-obsidian-700/60 rounded-lg">
+                Awaiting AWB assignment
+              </div>
+              {% endif %}
+              <input type="hidden" name="tracking_url" id="id_tracking_url" value="{{ original.tracking_url|default:'' }}">
             </div>
 
             <button type="submit" name="_save" class="btn-primary glow-emerald w-full py-2.5 px-4 rounded-lg font-semibold text-xs tracking-wider uppercase transition-all shadow-lg flex items-center justify-center gap-2 active:scale-[0.99] cursor-pointer" style="background-color: #10b981 !important; color: #07080a !important; text-decoration: none !important;">
@@ -677,6 +687,64 @@
               <span>Update Tracking / Save</span>
             </button>
           </section>
+
+          {% if original.order_number %}
+          <!-- 2a-sr. Shiprocket Automated Fulfillment Card -->
+          <section class="card-surface p-5 space-y-4" data-purpose="shiprocket-automation-card">
+            <div class="flex items-center justify-between border-b border-obsidian-700/60 pb-3.5">
+              <h3 class="text-xs font-mono uppercase tracking-wider text-white font-medium">Shiprocket Automation</h3>
+              <span id="srStatusBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full font-medium {% if original.shiprocket_awb_code %}text-emerald-400 bg-emerald-500/10 border border-emerald-500/30{% elif original.shiprocket_order_id %}text-champagne-300 bg-champagne-500/10 border border-champagne-500/30{% else %}text-neutral-400 bg-obsidian-800 border border-obsidian-700{% endif %}">
+                {{ original.shiprocket_status|default:"Not Synced" }}
+              </span>
+            </div>
+
+            <div class="nested-surface p-3.5 rounded-lg space-y-2 font-mono text-[11px] border border-obsidian-700/60 bg-obsidian-850/90">
+              <div class="flex items-center justify-between text-neutral-400">
+                <span>SR Order ID</span>
+                <span id="srOrderIdText" class="text-neutral-200">{{ original.shiprocket_order_id|default:"—" }}</span>
+              </div>
+              <div class="flex items-center justify-between text-neutral-400">
+                <span>Shipment ID</span>
+                <span id="srShipmentIdText" class="text-neutral-200">{{ original.shiprocket_shipment_id|default:"—" }}</span>
+              </div>
+              <div class="flex items-center justify-between text-neutral-400">
+                <span>AWB Code</span>
+                <span id="srAwbText" class="text-emerald-400">{{ original.shiprocket_awb_code|default:"Pending" }}</span>
+              </div>
+              {% if original.shiprocket_pickup_scheduled_date %}
+              <div class="flex items-center justify-between text-neutral-400">
+                <span>Pickup Date</span>
+                <span class="text-neutral-200">{{ original.shiprocket_pickup_scheduled_date }}</span>
+              </div>
+              {% endif %}
+            </div>
+
+            <div id="srFeedbackBox" class="{% if not original.shiprocket_last_error %}hidden {% endif %}p-2.5 rounded-lg text-[11px] font-mono bg-red-500/10 border border-red-500/30 text-red-300 break-words">
+              {{ original.shiprocket_last_error|default:"" }}
+            </div>
+
+            <div class="space-y-2">
+              <button type="button" onclick="runShiprocketAction('dispatch')" class="btn-primary glow-emerald w-full py-2.5 px-4 rounded-lg font-semibold text-xs tracking-wider uppercase transition-all flex items-center justify-center gap-2 cursor-pointer" style="background-color: #10b981 !important; color: #07080a !important; text-decoration: none !important;">
+                <span>{% if original.shiprocket_awb_code %}Re-Sync Shiprocket{% else %}Auto-Dispatch via Shiprocket{% endif %}</span>
+              </button>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="runShiprocketAction('sync_tracking')" class="py-2 px-3 rounded-lg text-[11px] font-medium bg-[#171920] text-[#e5e5e5] border border-[#21242d] hover:border-obsidian-600 transition cursor-pointer" style="text-decoration: none !important;">
+                  Sync Tracking
+                </button>
+                {% if original.shiprocket_label_url %}
+                <a href="{{ original.shiprocket_label_url }}" target="_blank" rel="noopener noreferrer" class="py-2 px-3 rounded-lg text-[11px] font-medium text-center bg-[#171920] text-[#e5e5e5] border border-[#21242d] hover:border-obsidian-600 transition cursor-pointer" style="text-decoration: none !important;">
+                  Print Label
+                </a>
+                {% else %}
+                <button type="button" onclick="runShiprocketAction('generate_label')" class="py-2 px-3 rounded-lg text-[11px] font-medium bg-[#171920] text-[#e5e5e5] border border-[#21242d] hover:border-obsidian-600 transition cursor-pointer" style="text-decoration: none !important;">
+                  Get Label
+                </button>
+                {% endif %}
+              </div>
+            </div>
+          </section>
+          {% endif %}
 
           <!-- 2b. Financial Reconciliation & Settlement Summary -->
           <section class="card-surface p-5 space-y-4" data-purpose="financial-summary-card">
@@ -787,6 +855,47 @@ function updateAddressDisplay() {
   if (dispState) dispState.textContent = state;
   if (dispZip) dispZip.textContent = zip;
   if (dispCountry) dispCountry.textContent = country;
+}
+
+async function runShiprocketAction(action) {
+  const feedback = document.getElementById('srFeedbackBox');
+  const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+  {% if original.order_number %}
+  const endpoint = "{% url 'orders:shiprocket_order_action' original.order_number %}";
+  {% else %}
+  const endpoint = "";
+  {% endif %}
+  if (!endpoint) return;
+
+  if (feedback) {
+    feedback.classList.remove('hidden', 'bg-red-500/10', 'border-red-500/30', 'text-red-300');
+    feedback.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+    feedback.textContent = 'Contacting Shiprocket API...';
+  }
+
+  try {
+    const body = new URLSearchParams({ action: action });
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken,
+        'X-Requested-With': 'XMLHttpRequest',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: body.toString(),
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.status !== 'ok') {
+      throw new Error(data.message || 'Shiprocket request failed');
+    }
+    window.location.reload();
+  } catch (err) {
+    if (feedback) {
+      feedback.classList.remove('hidden', 'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+      feedback.classList.add('bg-red-500/10', 'border-red-500/30', 'text-red-300');
+      feedback.textContent = err.message;
+    }
+  }
 }
 </script>
 {% endblock %}

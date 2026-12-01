@@ -1,8 +1,16 @@
-from django.test import TestCase, Client
+from django.test import TestCase, Client, override_settings
+from django.core.cache import cache
 from django.urls import reverse
+from unittest.mock import patch, MagicMock
+import json
 from catalog.models import Category, Product
 from accounts.models import CustomUser
 from .models import Order, OrderItem, Coupon, OrderStatusUpdate
+from .shiprocket import (
+    ShiprocketError,
+    build_shiprocket_order_payload,
+    sync_order_to_shiprocket,
+)
 
 class OrderManagementSystemTests(TestCase):
     def setUp(self):
@@ -167,3 +175,240 @@ class OrderManagementSystemTests(TestCase):
         # Verify order banner telemetry exists
         self.assertIn('lux-order-banner-widget', content)
         self.assertIn('LCK-202611-ADMINTEST', content)
+
+
+@override_settings(
+    SHIPROCKET_EMAIL='api@luckjary.com',
+    SHIPROCKET_PASSWORD='secret-api-password',
+    SHIPROCKET_PICKUP_LOCATION='Luckjary Atelier',
+    SHIPROCKET_CHANNEL_ID='482910',
+    SHIPROCKET_WEBHOOK_TOKEN='sr-webhook-secret-123',
+    SHIPROCKET_INR_RATE=80.0,
+    SHIPROCKET_AUTO_CREATE=True,
+    SHIPROCKET_AUTO_ASSIGN_AWB=True,
+    SHIPROCKET_AUTO_REQUEST_PICKUP=True,
+)
+class ShiprocketAutomationTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = Client()
+        self.category = Category.objects.create(name='Rings', slug='rings')
+        self.product = Product.objects.create(
+            title='Solitaire Emerald Ring',
+            slug='solitaire-emerald-ring',
+            sku='LCK-RNG-101',
+            category=self.category,
+            price=100.00,
+            inventory=10,
+        )
+        self.staff_user = CustomUser.objects.create_user(
+            username='sr_staff',
+            email='sr_staff@luckjary.com',
+            password='StaffPassword123!',
+            is_staff=True,
+        )
+
+    def _create_sample_order(self):
+        order = Order.objects.create(
+            order_number='LCK-202612-SRTEST',
+            email='patron@luckjary.com',
+            full_name='Aarav Mehta',
+            phone='+91 9876543210',
+            shipping_street='42 Marine Drive',
+            shipping_apartment='Suite 8',
+            shipping_city='Mumbai',
+            shipping_state='Maharashtra',
+            shipping_zip='400001',
+            shipping_country='India',
+            payment_status='PAID',
+            payment_method='Razorpay Prepaid',
+            subtotal=100.00,
+            total_amount=100.00,
+        )
+        OrderItem.objects.create(
+            order=order,
+            product=self.product,
+            product_name=self.product.title,
+            product_sku=self.product.sku,
+            unit_price=100.00,
+            quantity=1,
+        )
+        return order
+
+    def test_build_shiprocket_payload_maps_fields_and_inr(self):
+        order = self._create_sample_order()
+        payload = build_shiprocket_order_payload(order)
+
+        self.assertEqual(payload['order_id'], 'LCK-202612-SRTEST')
+        self.assertEqual(payload['pickup_location'], 'Luckjary Atelier')
+        self.assertEqual(payload['channel_id'], 482910)
+        self.assertEqual(payload['billing_customer_name'], 'Aarav')
+        self.assertEqual(payload['billing_last_name'], 'Mehta')
+        self.assertEqual(payload['billing_phone'], '9876543210')
+        self.assertEqual(payload['billing_pincode'], '400001')
+        self.assertEqual(payload['payment_method'], 'Prepaid')
+        self.assertEqual(payload['sub_total'], 8000.0)
+        self.assertEqual(payload['order_items'][0]['selling_price'], 8000.0)
+
+    @patch('orders.shiprocket.requests.request')
+    @patch('orders.shiprocket.requests.post')
+    def test_sync_order_to_shiprocket_full_pipeline(self, mock_post, mock_request):
+        order = self._create_sample_order()
+
+        auth_resp = MagicMock(status_code=200, content=b'{"token": "sr-jwt-token"}')
+        auth_resp.json.return_value = {'token': 'sr-jwt-token'}
+        mock_post.return_value = auth_resp
+
+        def fake_request(method, url, **kwargs):
+            resp = MagicMock(status_code=200, content=b'{}')
+            if url.endswith('/orders/create/adhoc'):
+                resp.json.return_value = {
+                    'order_id': 771122,
+                    'shipment_id': 882233,
+                    'status': 'NEW',
+                }
+            elif url.endswith('/courier/assign/awb'):
+                resp.json.return_value = {
+                    'awb_assign_status': 1,
+                    'response': {
+                        'data': {
+                            'awb_code': 'SR-AWB-554433',
+                            'courier_company_id': 51,
+                            'courier_name': 'Delhivery Air',
+                        }
+                    },
+                }
+            elif url.endswith('/courier/generate/label'):
+                resp.json.return_value = {
+                    'label_created': 1,
+                    'label_url': 'https://sr-cdn.shiprocket.in/labels/882233.pdf',
+                }
+            elif url.endswith('/courier/generate/pickup'):
+                resp.json.return_value = {
+                    'pickup_status': 1,
+                    'response': {'pickup_scheduled_date': '2026-12-02 14:00:00'},
+                }
+            return resp
+
+        mock_request.side_effect = fake_request
+
+        result = sync_order_to_shiprocket(order)
+        order.refresh_from_db()
+
+        self.assertTrue(result['order_created'])
+        self.assertTrue(result['awb_assigned'])
+        self.assertTrue(result['label_generated'])
+        self.assertTrue(result['pickup_scheduled'])
+        self.assertEqual(order.shiprocket_order_id, '771122')
+        self.assertEqual(order.shiprocket_shipment_id, '882233')
+        self.assertEqual(order.shiprocket_awb_code, 'SR-AWB-554433')
+        self.assertEqual(order.tracking_number, 'SR-AWB-554433')
+        self.assertEqual(order.carrier, 'Delhivery Air')
+        self.assertEqual(order.tracking_url, 'https://shiprocket.co/tracking/SR-AWB-554433')
+        self.assertEqual(order.shiprocket_label_url, 'https://sr-cdn.shiprocket.in/labels/882233.pdf')
+        self.assertEqual(order.shiprocket_pickup_scheduled_date, '2026-12-02 14:00:00')
+        self.assertEqual(order.status, 'PROCESSING')
+        self.assertGreaterEqual(order.status_updates.count(), 1)
+
+    @patch('orders.views.sync_order_to_shiprocket')
+    def test_checkout_triggers_auto_dispatch_and_handles_errors_gracefully(self, mock_sync):
+        mock_sync.side_effect = ShiprocketError('Insufficient Shiprocket wallet balance')
+
+        self.client.post(reverse('orders:add_to_cart', kwargs={'product_id': self.product.id}), {
+            'quantity': 1,
+        })
+        resp = self.client.post(reverse('orders:checkout'), {
+            'email': 'buyer@luckjary.com',
+            'full_name': 'Rhea Kapoor',
+            'phone': '9811223344',
+            'street_address': '12 Linking Road',
+            'city': 'Mumbai',
+            'state_province': 'Maharashtra',
+            'postal_code': '400050',
+            'country': 'India',
+        })
+        self.assertEqual(resp.status_code, 302)
+        order = Order.objects.get(email='buyer@luckjary.com')
+        self.assertEqual(mock_sync.call_count, 1)
+        self.assertIn('Insufficient Shiprocket wallet balance', order.shiprocket_last_error)
+
+    def test_shiprocket_webhook_enforces_token_and_updates_status(self):
+        order = self._create_sample_order()
+        order.shiprocket_awb_code = 'AWB-WEBHOOK-99'
+        order.tracking_number = 'AWB-WEBHOOK-99'
+        order.save()
+
+        webhook_url = reverse('orders:logistics_webhook')
+        payload = {
+            'awb': 'AWB-WEBHOOK-99',
+            'order_id': order.order_number,
+            'current_status': 'In Transit',
+            'courier_name': 'Blue Dart Express',
+            'scans': [
+                {'activity': 'Arrived at Mumbai Hub', 'location': 'Mumbai, MH'}
+            ],
+        }
+
+        # Missing/wrong token is rejected
+        bad_resp = self.client.post(
+            webhook_url,
+            data=json.dumps(payload),
+            content_type='application/json',
+            HTTP_X_API_KEY='wrong-token',
+        )
+        self.assertEqual(bad_resp.status_code, 403)
+
+        # GET health probe succeeds
+        probe_resp = self.client.get(webhook_url)
+        self.assertEqual(probe_resp.status_code, 200)
+        self.assertEqual(probe_resp.json()['status'], 'ok')
+
+        # Valid token with empty test payload returns 200 ok
+        empty_resp = self.client.post(
+            webhook_url,
+            data='',
+            content_type='application/json',
+            HTTP_X_API_KEY='sr-webhook-secret-123',
+        )
+        self.assertEqual(empty_resp.status_code, 200)
+        self.assertEqual(empty_resp.json()['status'], 'ok')
+
+        # Valid token updates order status and creates milestone
+        ok_resp = self.client.post(
+            webhook_url,
+            data=json.dumps(payload),
+            content_type='application/json',
+            HTTP_X_API_KEY='sr-webhook-secret-123',
+        )
+        self.assertEqual(ok_resp.status_code, 200)
+        body = ok_resp.json()
+        self.assertTrue(body['matched'])
+        self.assertEqual(body['order_status'], 'SHIPPED')
+
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'SHIPPED')
+        self.assertEqual(order.carrier, 'Blue Dart Express')
+        latest = order.status_updates.first()
+        self.assertEqual(latest.title, 'In Transit')
+        self.assertEqual(latest.location, 'Mumbai, MH')
+
+    @patch('orders.views._execute_shiprocket_action')
+    def test_staff_shiprocket_action_endpoint(self, mock_exec):
+        order = self._create_sample_order()
+        action_url = reverse('orders:shiprocket_order_action', kwargs={'order_number': order.order_number})
+
+        # Anonymous redirected
+        anon_resp = self.client.post(action_url, {'action': 'dispatch'})
+        self.assertEqual(anon_resp.status_code, 302)
+
+        # Staff AJAX POST succeeds
+        mock_exec.return_value = {'awb_assigned': True}
+        self.client.force_login(self.staff_user)
+        staff_resp = self.client.post(
+            action_url,
+            {'action': 'dispatch'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(staff_resp.status_code, 200)
+        self.assertEqual(staff_resp.json()['status'], 'ok')
+        mock_exec.assert_called_once_with(order, 'dispatch')

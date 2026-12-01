@@ -5,6 +5,16 @@ from catalog.models import Product
 import uuid
 import datetime
 
+
+def ensure_orders_migrated():
+    """Ensure orders migrations are applied (needed on Vercel where build skips migrate)."""
+    from django.db import connection
+    from django.core.management import call_command
+
+    if getattr(connection, 'needs_rollback', False):
+        connection.rollback()
+    call_command('migrate', 'orders', verbosity=0, interactive=False)
+
 class Coupon(models.Model):
     code = models.CharField(max_length=50, unique=True)
     discount_percent = models.PositiveIntegerField(default=10, help_text="Discount in percent (e.g. 15 for 15%)")
@@ -58,10 +68,21 @@ class Order(models.Model):
     payment_method = models.CharField(max_length=80, default='Secure Card Payment (Stripe Luxury)')
 
     # Fulfillment & Tracking
-    carrier = models.CharField(max_length=100, default='FedEx Luxury Priority Overnight')
+    carrier = models.CharField(max_length=100, default='Shiprocket Automated Logistics')
     tracking_number = models.CharField(max_length=100, blank=True, null=True)
     tracking_url = models.URLField(max_length=500, blank=True, null=True)
     estimated_delivery = models.DateField(null=True, blank=True)
+
+    # Shiprocket Integration Telemetry
+    shiprocket_order_id = models.CharField(max_length=64, blank=True, null=True)
+    shiprocket_shipment_id = models.CharField(max_length=64, blank=True, null=True)
+    shiprocket_awb_code = models.CharField(max_length=100, blank=True, null=True)
+    shiprocket_courier_id = models.IntegerField(blank=True, null=True)
+    shiprocket_label_url = models.URLField(max_length=500, blank=True, null=True)
+    shiprocket_manifest_url = models.URLField(max_length=500, blank=True, null=True)
+    shiprocket_status = models.CharField(max_length=80, blank=True, null=True)
+    shiprocket_pickup_scheduled_date = models.CharField(max_length=64, blank=True, null=True)
+    shiprocket_last_error = models.TextField(blank=True, null=True)
     
     # Financial breakdown
     subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
@@ -110,6 +131,10 @@ class Order(models.Model):
         parts.append(f"{self.shipping_city}, {self.shipping_state} {self.shipping_zip}")
         parts.append(self.shipping_country)
         return ", ".join(parts)
+
+    @property
+    def has_shiprocket_shipment(self):
+        return bool(self.shiprocket_shipment_id or self.shiprocket_order_id)
 
     def __str__(self):
         return f"{self.order_number} - {self.full_name} (${self.total_amount})"

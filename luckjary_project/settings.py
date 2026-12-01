@@ -182,3 +182,19 @@ LOGIN_REDIRECT_URL = 'accounts:profile'
 LOGOUT_REDIRECT_URL = 'core:home'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Shiprocket Automated Shipping Configuration
+SHIPROCKET_BASE_URL = os.environ.get('SHIPROCKET_BASE_URL', 'https://apiv2.shiprocket.in/v1/external')
+SHIPROCKET_EMAIL = os.environ.get('SHIPROCKET_EMAIL', '')
+SHIPROCKET_PASSWORD = os.environ.get('SHIPROCKET_PASSWORD', '')
+SHIPROCKET_PICKUP_LOCATION = os.environ.get('SHIPROCKET_PICKUP_LOCATION', 'Primary')
+SHIPROCKET_CHANNEL_ID = os.environ.get('SHIPROCKET_CHANNEL_ID', '')
+SHIPROCKET_WEBHOOK_TOKEN = os.environ.get('SHIPROCKET_WEBHOOK_TOKEN', '')
+SHIPROCKET_AUTO_CREATE = os.environ.get('SHIPROCKET_AUTO_CREATE', 'True') == 'True'
+SHIPROCKET_AUTO_ASSIGN_AWB = os.environ.get('SHIPROCKET_AUTO_ASSIGN_AWB', 'True') == 'True'
+SHIPROCKET_AUTO_REQUEST_PICKUP = os.environ.get('SHIPROCKET_AUTO_REQUEST_PICKUP', 'True') == 'True'
+SHIPROCKET_INR_RATE = float(os.environ.get('SHIPROCKET_INR_RATE', '83.1527'))
+SHIPROCKET_DEFAULT_LENGTH = float(os.environ.get('SHIPROCKET_DEFAULT_LENGTH', '15'))
+SHIPROCKET_DEFAULT_BREADTH = float(os.environ.get('SHIPROCKET_DEFAULT_BREADTH', '12'))
+SHIPROCKET_DEFAULT_HEIGHT = float(os.environ.get('SHIPROCKET_DEFAULT_HEIGHT', '8'))
+SHIPROCKET_DEFAULT_WEIGHT = float(os.environ.get('SHIPROCKET_DEFAULT_WEIGHT', '0.35'))
