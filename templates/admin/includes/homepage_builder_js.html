@@ -31,25 +31,25 @@
   function buildLayoutFieldsGroup(secKey, opts) {
     const o = opts || {};
     const fields = [
-      { path: `layout.sections.${secKey}.width_mode`, label: 'Container Width', type: 'select', options: [
+      { path: `layout.sections.${secKey}.width_mode`, label: 'Container Width', type: 'select', responsive: true, options: [
         { value: 'full', label: 'Full Width' },
         { value: 'boxed', label: 'Boxed Container' },
       ]},
-      { path: `layout.sections.${secKey}.max_width`, label: 'Box Max Width', type: 'range', min: 900, max: 1680, step: 20, default: 1440, suffix: 'px' },
-      { path: `layout.sections.${secKey}.min_height`, label: 'Min Height (0 = Auto)', type: 'range', min: 0, max: 820, step: 10, default: o.defaultHeight ?? 0, suffix: 'px' },
-      { path: `layout.sections.${secKey}.pad_y`, label: 'Vertical Padding', type: 'range', min: 0, max: 96, step: 4, default: o.defaultPadY ?? 0, suffix: 'px' },
-      { path: `layout.sections.${secKey}.radius`, label: 'Corner Radius', type: 'range', min: 0, max: 36, step: 2, default: o.defaultRadius ?? 12, suffix: 'px' },
+      { path: `layout.sections.${secKey}.max_width`, label: 'Box Max Width', type: 'range', min: 320, max: 1680, step: 20, default: 1440, suffix: 'px', responsive: true },
+      { path: `layout.sections.${secKey}.min_height`, label: 'Min Height (0 = Auto)', type: 'range', min: 0, max: 820, step: 10, default: o.defaultHeight ?? 0, suffix: 'px', responsive: true },
+      { path: `layout.sections.${secKey}.pad_y`, label: 'Vertical Padding', type: 'range', min: 0, max: 96, step: 4, default: o.defaultPadY ?? 0, suffix: 'px', responsive: true },
+      { path: `layout.sections.${secKey}.radius`, label: 'Corner Radius', type: 'range', min: 0, max: 36, step: 2, default: o.defaultRadius ?? 12, suffix: 'px', responsive: true },
     ];
     if (o.columnsOptions) {
-      fields.push({ path: `layout.sections.${secKey}.columns`, label: 'Grid Columns', type: 'select', options: o.columnsOptions });
+      fields.push({ path: `layout.sections.${secKey}.columns`, label: 'Grid Columns', type: 'select', responsive: true, options: o.columnsOptions });
     }
     if (o.splitOptions) {
-      fields.push({ path: `layout.sections.${secKey}.split`, label: 'Column Split', type: 'select', options: o.splitOptions });
+      fields.push({ path: `layout.sections.${secKey}.split`, label: 'Column Split', type: 'select', responsive: true, options: o.splitOptions });
     }
     if (o.hasFlip) {
-      fields.push({ path: `layout.sections.${secKey}.flip_columns`, label: 'Swap Left / Right Columns', type: 'checkbox', span: 2 });
+      fields.push({ path: `layout.sections.${secKey}.flip_columns`, label: 'Swap Left / Right Columns', type: 'checkbox', span: 2, responsive: true });
     }
-    return { title: 'Layout & Dimensions', fields };
+    return { title: 'Layout & Dimensions', responsiveGroup: true, fields };
   }
 
   const HP_SECTIONS_SCHEMA = [
@@ -63,8 +63,9 @@
       groups: [
         {
           title: 'Global Page Spacing',
+          responsiveGroup: true,
           fields: [
-            { path: 'layout.section_gap', label: 'Gap Between Sections', type: 'range', min: 8, max: 96, step: 4, default: 32, suffix: 'px', span: 2 },
+            { path: 'layout.section_gap', label: 'Gap Between Sections', type: 'range', min: 8, max: 96, step: 4, default: 32, suffix: 'px', span: 2, responsive: true },
           ]
         }
       ]
@@ -438,6 +439,59 @@
     cur[parts[parts.length - 1]] = val;
   }
 
+  function delHpVal(path) {
+    const parts = path.split('.');
+    let cur = homepageContentState;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!cur || typeof cur !== 'object') return;
+      cur = cur[parts[i]];
+    }
+    if (cur && typeof cur === 'object') {
+      delete cur[parts[parts.length - 1]];
+    }
+  }
+
+  function getHpDeviceTarget(device) {
+    return (device === 'mobile' || device === 'tablet') ? device : 'desktop';
+  }
+
+  function getHpResponsivePath(basePath, device) {
+    const dev = getHpDeviceTarget(device || hpPreviewDevice);
+    if (dev === 'desktop') return basePath;
+    if (basePath === 'layout.section_gap') return `layout.section_gap_${dev}`;
+    const m = basePath.match(/^layout\.sections\.([^.]+)\.([^.]+)$/);
+    if (m && m[2] !== 'responsive') {
+      return `layout.sections.${m[1]}.responsive.${dev}.${m[2]}`;
+    }
+    return basePath;
+  }
+
+  function getHpResponsiveVal(basePath, device) {
+    const dev = getHpDeviceTarget(device || hpPreviewDevice);
+    if (dev !== 'desktop') {
+      const devVal = getHpVal(getHpResponsivePath(basePath, dev));
+      if (devVal !== undefined && devVal !== null && devVal !== '') return devVal;
+    }
+    return getHpVal(basePath);
+  }
+
+  function isHpResponsiveOverridden(basePath, device) {
+    const dev = getHpDeviceTarget(device || hpPreviewDevice);
+    if (dev === 'desktop') return false;
+    const devVal = getHpVal(getHpResponsivePath(basePath, dev));
+    return devVal !== undefined && devVal !== null && devVal !== '';
+  }
+
+  window.resetHpResponsiveField = function(basePath) {
+    const dev = getHpDeviceTarget(hpPreviewDevice);
+    if (dev === 'desktop') return;
+    delHpVal(getHpResponsivePath(basePath, dev));
+    renderHomepageBuilder();
+    markHpUnsaved();
+    window.pushHomepageLivePreview();
+    recordHpHistory(true);
+  };
+
   function escapeHpAttr(str) {
     return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -656,11 +710,19 @@
     }
   };
 
+  window.pushHpDeviceToFrame = function() {
+    const frame = document.getElementById('homepagePreviewFrame');
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: 'luckjary_preview_device', device: hpPreviewDevice }, window.location.origin);
+    }
+  };
+
   window.ensureHpPreviewLoaded = function() {
     const frame = document.getElementById('homepagePreviewFrame');
     if (frame && !frame.getAttribute('src') && frame.dataset.src) {
       frame.setAttribute('src', frame.dataset.src);
       frame.addEventListener('load', () => {
+        window.pushHpDeviceToFrame();
         window.pushHomepageLivePreview();
         window.pushHpEditModeToFrame();
       }, { once: true });
@@ -673,6 +735,7 @@
     if (!frame) return;
     frame.setAttribute('src', `/?builder_preview=1&t=${Date.now()}`);
     frame.addEventListener('load', () => {
+      window.pushHpDeviceToFrame();
       window.pushHomepageLivePreview();
       window.pushHpEditModeToFrame();
     }, { once: true });
@@ -730,6 +793,8 @@
       }
     });
     window.applyHpPreviewScale();
+    window.pushHpDeviceToFrame();
+    renderHomepageBuilder();
   };
 
   const hpPreviewStageEl = document.getElementById('hpPreviewStage');
@@ -974,17 +1039,29 @@
   };
 
   function renderHpFieldHTML(field) {
-    const val = getHpVal(field.path);
+    const isResp = !!field.responsive;
+    const effectivePath = isResp ? getHpResponsivePath(field.path) : field.path;
+    const isOverridden = isResp && isHpResponsiveOverridden(field.path);
+    const val = isResp ? getHpResponsiveVal(field.path) : getHpVal(field.path);
     const spanCls = field.span === 2 ? 'sm:col-span-2' : '';
     const inputCls = 'w-full px-3 py-1.5 rounded-lg bg-[#0d0e10] border border-[#21242d] text-white text-xs font-sans focus:border-emerald-500 focus:outline-none';
     const monoInputCls = 'w-full px-3 py-1.5 rounded-lg bg-[#0d0e10] border border-[#21242d] text-white text-xs font-mono focus:border-emerald-500 focus:outline-none';
+    const respBadge = isResp && hpPreviewDevice !== 'desktop'
+      ? (isOverridden
+          ? `<button type="button" onclick="resetHpResponsiveField('${field.path}')" title="Reset ${hpPreviewDevice} override to inherit Desktop" class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/35 text-[9px] font-mono text-emerald-300 cursor-pointer">${hpPreviewDevice.toUpperCase()} ↺</button>`
+          : `<span class="px-1.5 py-0.5 rounded bg-[#171920] border border-[#21242d] text-[9px] font-mono text-neutral-500">INHERITED</span>`)
+      : '';
+    const baseAttr = isResp ? `data-hp-base-path="${field.path}"` : '';
 
     if (field.type === 'checkbox') {
       return `
-        <label class="${spanCls} flex items-center gap-2.5 p-2.5 rounded-lg bg-[#0d0e10] border border-[#21242d] cursor-pointer select-none">
-          <input type="checkbox" data-hp-input="${field.path}" ${val ? 'checked' : ''} onchange="onHpFieldChange('${field.path}', this.checked)" class="accent-emerald-500 w-4 h-4 cursor-pointer">
-          <span class="text-xs text-neutral-200 font-sans">${field.label}</span>
-        </label>`;
+        <div class="${spanCls} flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#0d0e10] border border-[#21242d]">
+          <label class="flex items-center gap-2.5 cursor-pointer select-none flex-1 min-w-0">
+            <input type="checkbox" data-hp-input="${effectivePath}" ${baseAttr} ${val ? 'checked' : ''} onchange="onHpFieldChange('${effectivePath}', this.checked)" class="accent-emerald-500 w-4 h-4 cursor-pointer">
+            <span class="text-xs text-neutral-200 font-sans truncate">${field.label}</span>
+          </label>
+          ${respBadge}
+        </div>`;
     }
     if (field.type === 'range') {
       const numVal = Number(val ?? field.default ?? field.min ?? 5);
@@ -993,10 +1070,13 @@
         <div class="${spanCls} p-2.5 rounded-lg bg-[#0d0e10] border border-[#21242d] space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <label class="text-[10px] font-mono uppercase tracking-wider text-[#9ca3af]">${field.label}</label>
-            <span data-hp-range-val="${field.path}" class="text-[11px] font-mono text-emerald-400 font-semibold">${numVal}${suffix}</span>
+            <div class="flex items-center gap-1.5">
+              ${respBadge}
+              <span data-hp-range-val="${effectivePath}" ${baseAttr} class="text-[11px] font-mono text-emerald-400 font-semibold">${numVal}${suffix}</span>
+            </div>
           </div>
-          <input type="range" data-hp-input="${field.path}" min="${field.min ?? 1}" max="${field.max ?? 20}" step="${field.step ?? 1}" value="${numVal}"
-                 oninput="onHpRangeChange('${field.path}', this.value, '${suffix}')"
+          <input type="range" data-hp-input="${effectivePath}" ${baseAttr} min="${field.min ?? 1}" max="${field.max ?? 20}" step="${field.step ?? 1}" value="${numVal}"
+                 oninput="onHpRangeChange('${effectivePath}', this.value, '${suffix}')"
                  class="w-full accent-emerald-500 cursor-pointer">
         </div>`;
     }
@@ -1004,15 +1084,18 @@
       return `
         <div class="${spanCls}">
           <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1">${field.label}</label>
-          <textarea rows="2" data-hp-input="${field.path}" oninput="onHpFieldChange('${field.path}', this.value)" class="${inputCls}">${escapeHpAttr(val)}</textarea>
+          <textarea rows="2" data-hp-input="${effectivePath}" ${baseAttr} oninput="onHpFieldChange('${effectivePath}', this.value)" class="${inputCls}">${escapeHpAttr(val)}</textarea>
         </div>`;
     }
     if (field.type === 'select') {
       const opts = (field.options || []).map(o => `<option value="${o.value}" ${String(val) === String(o.value) ? 'selected' : ''}>${o.label}</option>`).join('');
       return `
         <div class="${spanCls}">
-          <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af] mb-1">${field.label}</label>
-          <select data-hp-input="${field.path}" onchange="onHpFieldChange('${field.path}', this.value)" class="${inputCls} cursor-pointer">${opts}</select>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9ca3af]">${field.label}</label>
+            ${respBadge}
+          </div>
+          <select data-hp-input="${effectivePath}" ${baseAttr} onchange="onHpFieldChange('${effectivePath}', this.value)" class="${inputCls} cursor-pointer">${opts}</select>
         </div>`;
     }
     if (field.type === 'image') {
@@ -1212,14 +1295,22 @@
 
       let groupsHtml = '';
       if (isOpen) {
-        const renderedGroups = sec.groups.map(grp => `
+        const renderedGroups = sec.groups.map(grp => {
+          const devTag = grp.responsiveGroup
+            ? `<div class="flex items-center gap-1">${['desktop', 'tablet', 'mobile'].map(d => `<button type="button" onclick="setHpPreviewDevice('${d}')" class="px-1.5 py-0.5 rounded text-[9px] font-mono uppercase cursor-pointer border ${hpPreviewDevice === d ? 'bg-emerald-500 text-[#07080a] border-emerald-500 font-bold' : 'bg-[#0d0e10] text-neutral-400 border-[#21242d] hover:text-white'}">${d}</button>`).join('')}</div>`
+            : '';
+          return `
           <div class="p-3.5 rounded-xl bg-[#12141a] border border-[#21242d] space-y-3">
-            <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400/90 font-semibold border-b border-white/[0.05] pb-1.5">${grp.title}</div>
+            <div class="flex items-center justify-between gap-2 border-b border-white/[0.05] pb-1.5">
+              <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-400/90 font-semibold">${grp.title}</div>
+              ${devTag}
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               ${grp.fields.map(renderHpFieldHTML).join('')}
             </div>
           </div>
-        `);
+        `;
+        });
         if (sec.hasHeroSlidesManager) {
           renderedGroups.splice(1, 0, renderHeroSlidesManagerHTML());
         }
@@ -1356,6 +1447,11 @@
       return;
     }
 
+    if (event.data.type === 'luckjary_studio_set_device' && event.data.device) {
+      window.setHpPreviewDevice(event.data.device);
+      return;
+    }
+
     if (event.data.type === 'luckjary_preview_field_update' && event.data.path) {
       const { path, value } = event.data;
       setHpVal(path, value);
@@ -1389,9 +1485,11 @@
       if (rangeValEl) {
         rangeValEl.textContent = `${value}px`;
       }
-      if (path === 'layout.section_order' || /^[^.]+\.enabled$/.test(path)) {
-        renderHomepageBuilder();
-        window.pushHomepageLivePreview();
+      if (path === 'layout.section_order' || /^[^.]+\.enabled$/.test(path) || path.indexOf('.responsive.') !== -1) {
+        if (path === 'layout.section_order' || /^[^.]+\.enabled$/.test(path)) {
+          renderHomepageBuilder();
+          window.pushHomepageLivePreview();
+        }
       }
       if (path.endsWith('.image_url')) {
         const thumb = document.querySelector(`[data-hp-thumb="${path}"]`);

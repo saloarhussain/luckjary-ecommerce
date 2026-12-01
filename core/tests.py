@@ -455,6 +455,78 @@ class HomepageLayoutResizeTests(TestCase):
         self.assertContains(editor_resp, 'redoHomepageChange()')
         self.assertContains(editor_resp, 'moveHpSectionOrder')
         self.assertContains(editor_resp, 'resetHomepageLayout')
+        self.assertContains(editor_resp, 'pushHpDeviceToFrame')
+        self.assertContains(editor_resp, 'resetHpResponsiveField')
+
+    def test_responsive_per_device_layout_overrides_persist_and_render(self):
+        self.client.force_login(self.superuser)
+        payload = {
+            'homepage_content': {
+                'layout': {
+                    'section_gap': 32,
+                    'section_gap_tablet': 24,
+                    'section_gap_mobile': 16,
+                    'sections': {
+                        'bento': {
+                            'min_height': 480,
+                            'pad_y': 0,
+                            'responsive': {
+                                'tablet': {'min_height': 360, 'pad_y': 12},
+                                'mobile': {'min_height': 240, 'pad_y': 8, 'radius': 8},
+                            },
+                        },
+                        'wrapped': {
+                            'columns': 6,
+                            'responsive': {
+                                'tablet': {'columns': 3},
+                                'mobile': {'columns': 2},
+                            },
+                        },
+                    },
+                    'card_styles': {
+                        'bento.left': {
+                            'height': 480,
+                            'responsive': {
+                                'tablet': {'height': 340},
+                                'mobile': {'height': 220, 'pad': 12},
+                            },
+                        }
+                    },
+                    'element_styles': {
+                        'hero.slides.0.title': {
+                            'font_size': 48,
+                            'responsive': {
+                                'tablet': {'font_size': 36},
+                                'mobile': {'font_size': 26, 'text_align': 'center'},
+                            },
+                        }
+                    },
+                }
+            }
+        }
+        resp = self.client.post(
+            reverse('admin_theme_customize'),
+            data=json.dumps(payload),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        layout = resp.json()['settings']['homepage_content']['layout']
+        self.assertEqual(layout['section_gap_tablet'], 24)
+        self.assertEqual(layout['section_gap_mobile'], 16)
+        self.assertEqual(layout['sections']['bento']['min_height'], 480)
+        self.assertEqual(layout['sections']['bento']['responsive']['tablet']['min_height'], 360)
+        self.assertEqual(layout['sections']['bento']['responsive']['mobile']['min_height'], 240)
+        self.assertEqual(layout['sections']['wrapped']['responsive']['mobile']['columns'], 2)
+        self.assertEqual(layout['card_styles']['bento.left']['responsive']['mobile']['height'], 220)
+        self.assertEqual(layout['element_styles']['hero.slides.0.title']['responsive']['mobile']['font_size'], 26)
+
+        home_resp = self.client.get(reverse('core:home'))
+        self.assertEqual(home_resp.status_code, 200)
+        self.assertContains(home_resp, '@media (min-width: 640px) and (max-width: 1023.98px)')
+        self.assertContains(home_resp, '@media (max-width: 639.98px)')
+        self.assertContains(home_resp, 'buildSectionCssRules')
+        self.assertContains(home_resp, 'buildCardCssRules')
+        self.assertContains(home_resp, 'buildElementCssRules')
 
 
 class DashboardSiteSettingsTests(TestCase):

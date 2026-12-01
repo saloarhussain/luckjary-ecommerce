@@ -747,9 +747,43 @@ class StorefrontThemeSettings(models.Model):
                 return fallback
 
         layout['section_gap'] = _clamp(layout.get('section_gap'), 8, 96, default_layout['section_gap'])
+        for dev in ('tablet', 'mobile'):
+            gap_key = f'section_gap_{dev}'
+            if gap_key in saved_layout and saved_layout.get(gap_key) not in (None, ''):
+                layout[gap_key] = _clamp(saved_layout.get(gap_key), 8, 96, layout['section_gap'])
+            else:
+                layout.pop(gap_key, None)
+
+        def _sanitize_section_overrides(raw_sec, sec_def):
+            if not isinstance(raw_sec, dict):
+                return {}
+            out = {}
+            if raw_sec.get('width_mode') in ('full', 'boxed'):
+                out['width_mode'] = raw_sec['width_mode']
+            if 'max_width' in raw_sec and raw_sec['max_width'] not in (None, ''):
+                out['max_width'] = _clamp(raw_sec['max_width'], 320, 1680, sec_def['max_width'])
+            if 'min_height' in raw_sec and raw_sec['min_height'] not in (None, ''):
+                out['min_height'] = _clamp(raw_sec['min_height'], 0, 820, sec_def['min_height'])
+            if 'pad_y' in raw_sec and raw_sec['pad_y'] not in (None, ''):
+                out['pad_y'] = _clamp(raw_sec['pad_y'], 0, 96, sec_def['pad_y'])
+            if 'radius' in raw_sec and raw_sec['radius'] not in (None, ''):
+                out['radius'] = _clamp(raw_sec['radius'], 0, 36, sec_def['radius'])
+            if 'columns' in sec_def and 'columns' in raw_sec and raw_sec['columns'] not in (None, ''):
+                allowed_cols = (2, 3, 4) if sec_def.get('_sec_key') == 'carousel' else (1, 2, 3, 4, 6)
+                col_val = _clamp(raw_sec['columns'], min(allowed_cols), max(allowed_cols), sec_def['columns'])
+                if col_val in allowed_cols:
+                    out['columns'] = col_val
+            if 'flip_columns' in sec_def and 'flip_columns' in raw_sec:
+                out['flip_columns'] = bool(raw_sec.get('flip_columns', False))
+            if 'split' in sec_def and raw_sec.get('split') in ('5-7', '6-6', '12-12'):
+                out['split'] = raw_sec['split']
+            return out
+
         sections_cfg = layout.get('sections') if isinstance(layout.get('sections'), dict) else {}
+        saved_sections_cfg = saved_layout.get('sections') if isinstance(saved_layout.get('sections'), dict) else {}
         for sec_key, sec_def in default_layout['sections'].items():
             sc = sections_cfg.get(sec_key) if isinstance(sections_cfg.get(sec_key), dict) else dict(sec_def)
+            saved_sc = saved_sections_cfg.get(sec_key) if isinstance(saved_sections_cfg.get(sec_key), dict) else {}
             if sc.get('width_mode') not in ('full', 'boxed'):
                 sc['width_mode'] = sec_def['width_mode']
             sc['max_width'] = _clamp(sc.get('max_width'), 900, 1680, sec_def['max_width'])
@@ -764,14 +798,24 @@ class StorefrontThemeSettings(models.Model):
                 sc['flip_columns'] = bool(sc.get('flip_columns', False))
             if 'split' in sec_def and sc.get('split') not in ('5-7', '6-6', '12-12'):
                 sc['split'] = sec_def['split']
+
+            raw_resp = saved_sc.get('responsive') if isinstance(saved_sc.get('responsive'), dict) else {}
+            clean_resp = {}
+            sec_def_with_key = dict(sec_def, _sec_key=sec_key)
+            for dev in ('tablet', 'mobile'):
+                dev_clean = _sanitize_section_overrides(raw_resp.get(dev), sec_def_with_key)
+                if dev_clean:
+                    clean_resp[dev] = dev_clean
+            if clean_resp:
+                sc['responsive'] = clean_resp
+            else:
+                sc.pop('responsive', None)
             sections_cfg[sec_key] = sc
         layout['sections'] = sections_cfg
 
-        raw_el_styles = saved_layout.get('element_styles') if isinstance(saved_layout.get('element_styles'), dict) else {}
-        clean_el_styles = {}
-        for path_key, st in list(raw_el_styles.items())[:120]:
-            if not isinstance(path_key, str) or not isinstance(st, dict) or not path_key.strip():
-                continue
+        def _sanitize_element_style(st):
+            if not isinstance(st, dict):
+                return {}
             entry = {}
             if 'font_size' in st and st['font_size'] not in (None, ''):
                 entry['font_size'] = _clamp(st['font_size'], 10, 96, 16)
@@ -783,15 +827,29 @@ class StorefrontThemeSettings(models.Model):
                 entry['pad_y'] = _clamp(st['pad_y'], 0, 64, 12)
             if 'radius' in st and st['radius'] not in (None, ''):
                 entry['radius'] = _clamp(st['radius'], 0, 48, 4)
+            return entry
+
+        raw_el_styles = saved_layout.get('element_styles') if isinstance(saved_layout.get('element_styles'), dict) else {}
+        clean_el_styles = {}
+        for path_key, st in list(raw_el_styles.items())[:120]:
+            if not isinstance(path_key, str) or not isinstance(st, dict) or not path_key.strip():
+                continue
+            entry = _sanitize_element_style(st)
+            raw_el_resp = st.get('responsive') if isinstance(st.get('responsive'), dict) else {}
+            clean_el_resp = {}
+            for dev in ('tablet', 'mobile'):
+                dev_st = _sanitize_element_style(raw_el_resp.get(dev))
+                if dev_st:
+                    clean_el_resp[dev] = dev_st
+            if clean_el_resp:
+                entry['responsive'] = clean_el_resp
             if entry:
                 clean_el_styles[path_key[:120]] = entry
         layout['element_styles'] = clean_el_styles
 
-        raw_card_styles = saved_layout.get('card_styles') if isinstance(saved_layout.get('card_styles'), dict) else {}
-        clean_card_styles = {}
-        for card_key, cs in list(raw_card_styles.items())[:80]:
-            if not isinstance(card_key, str) or not isinstance(cs, dict) or not re.match(r'^[a-zA-Z0-9_.\-]+$', card_key):
-                continue
+        def _sanitize_card_style(cs):
+            if not isinstance(cs, dict):
+                return {}
             c_entry = {}
             if 'width_pct' in cs and cs['width_pct'] not in (None, ''):
                 c_entry['width_pct'] = _clamp(cs['width_pct'], 25, 100, 100)
@@ -805,6 +863,22 @@ class StorefrontThemeSettings(models.Model):
                 c_entry['pad'] = _clamp(cs['pad'], 0, 64, 24)
             if 'radius' in cs and cs['radius'] not in (None, ''):
                 c_entry['radius'] = _clamp(cs['radius'], 0, 48, 12)
+            return c_entry
+
+        raw_card_styles = saved_layout.get('card_styles') if isinstance(saved_layout.get('card_styles'), dict) else {}
+        clean_card_styles = {}
+        for card_key, cs in list(raw_card_styles.items())[:80]:
+            if not isinstance(card_key, str) or not isinstance(cs, dict) or not re.match(r'^[a-zA-Z0-9_.\-]+$', card_key):
+                continue
+            c_entry = _sanitize_card_style(cs)
+            raw_cs_resp = cs.get('responsive') if isinstance(cs.get('responsive'), dict) else {}
+            clean_cs_resp = {}
+            for dev in ('tablet', 'mobile'):
+                dev_cs = _sanitize_card_style(raw_cs_resp.get(dev))
+                if dev_cs:
+                    clean_cs_resp[dev] = dev_cs
+            if clean_cs_resp:
+                c_entry['responsive'] = clean_cs_resp
             if c_entry:
                 clean_card_styles[card_key[:100]] = c_entry
         layout['card_styles'] = clean_card_styles
